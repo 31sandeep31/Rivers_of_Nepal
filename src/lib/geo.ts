@@ -48,7 +48,7 @@ export function project(c: ArrayLike<number>, cum: Float64Array, lon: number, la
   return { chain, off: Math.sqrt(best) * 111320 };
 }
 
-/** Douglas–Peucker on a flat array. tol in degrees */
+/** Douglas-Peucker on a flat array. tol in degrees */
 export function simplify(c: ArrayLike<number>, tol: number): number[] {
   const n = c.length / 2;
   if (n <= 2) return Array.from(c);
@@ -132,7 +132,7 @@ export class RegionIndex<P> {
     if (best >= 0) this.last = best;
     return best;
   }
-  /** nearest region vertex within maxDeg – only used to patch tiny gaps along boundaries */
+  /** nearest region vertex within maxDeg, only used to patch tiny gaps along boundaries */
   nearest(x: number, y: number, maxDeg = 0.01): number {
     let best = -1, bd = maxDeg;
     for (const c of this.tree.search({ minX: x - maxDeg, minY: y - maxDeg, maxX: x + maxDeg, maxY: y + maxDeg })) {

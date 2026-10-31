@@ -1,4 +1,4 @@
-/** KML / GeoJSON / CSV builders – pure functions, shared by the web client, API server and CLI. */
+/** KML / GeoJSON / CSV builders, pure functions, shared by the web client, API server and CLI. */
 import type { LineFeature, Place, RiverDetail, RiverIndexEntry } from "./types.ts";
 import type { FlowResult } from "./flow.ts";
 
@@ -33,12 +33,12 @@ const sty = (o: number) => "o" + Math.max(1, Math.min(6, o));
 /** One river at full resolution, optionally with its tributary tree (simplified geometry). */
 export function riverKml(d: RiverDetail, tributaries: (LineFeature & { meta?: Meta })[] = []): string {
   const meta: Meta = { ...d, mouthInto: d.mouth.into?.name };
-  let b = `<Folder><name>${esc(d.name)} – main course (origin → exit)</name>` + placemark(d.name, meta, lineXml(d.path), sty(d.order));
+  let b = `<Folder><name>${esc(d.name)}: main course (origin → exit)</name>` + placemark(d.name, meta, lineXml(d.path), sty(d.order));
   d.branches.forEach((br, i) => { b += placemark(`${d.name} (branch ${i + 1})`, meta, lineXml(br), sty(d.order)); });
   b += `</Folder><Folder><name>Key points</name>`;
   b += `<Placemark><name>Origin: ${esc(d.name)}</name><styleUrl>#src</styleUrl><description>${esc(placeText(d.src.at))}${d.src.el != null ? " · " + d.src.el + " m" : ""}</description>${pointXml(d.src.ll)}</Placemark>`;
   const mo = d.mouth;
-  const label = mo.how === "becomes" ? `Meets partners – becomes ${mo.into!.name}` : mo.how === "joins" ? `Joins ${mo.into!.name}` : mo.how === "border" ? "Leaves Nepal" : "Mapped course ends";
+  const label = mo.how === "becomes" ? `Meets partners and becomes ${mo.into!.name}` : mo.how === "joins" ? `Joins ${mo.into!.name}` : mo.how === "border" ? "Leaves Nepal" : "Mapped course ends";
   b += `<Placemark><name>${esc(label)}</name><styleUrl>#mouth</styleUrl><description>${esc(placeText(mo.at))}</description>${pointXml(mo.ll)}</Placemark></Folder>`;
   if (tributaries.length) {
     b += `<Folder><name>Tributaries (${tributaries.length})</name>`;
@@ -48,7 +48,7 @@ export function riverKml(d: RiverDetail, tributaries: (LineFeature & { meta?: Me
     }
     b += `</Folder>`;
   }
-  return wrap(`${d.name} – Nepal River Atlas`, b);
+  return wrap(`${d.name} (Nepal River Atlas)`, b);
 }
 
 /** Many rivers from (simplified) shard geometry, grouped by basin. */
@@ -99,5 +99,5 @@ export function dropKml(r: FlowResult): string {
     b += placemark(`River route (${r.segments.map(s => s.name).join(" → ")})`, m, lineXml(r.route), "o5");
     b += `<Placemark><name>${r.exit === "border" ? "Leaves Nepal" : "End of mapped course"}</name><styleUrl>#mouth</styleUrl>${pointXml(r.route[r.route.length - 1])}</Placemark>`;
   }
-  return wrap(`Raindrop at ${r.drop.ll[1].toFixed(4)}, ${r.drop.ll[0].toFixed(4)} – Nepal River Atlas`, b);
+  return wrap(`Raindrop at ${r.drop.ll[1].toFixed(4)}, ${r.drop.ll[0].toFixed(4)} (Nepal River Atlas)`, b);
 }
