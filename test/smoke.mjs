@@ -64,6 +64,7 @@ check(!/[–—]/.test(text), "no en/em dashes in the visible page text");
 
 // ---- 💧 drop water
 await page.click("#btnBack");
+await page.evaluate(() => { const c = document.getElementById("optCalm"); if (c.checked) c.click(); }); // the checks below read the whole route, so use the normal mode
 await page.click("#btnDrop");
 await page.evaluate(() => window.__atlas.map.setView([28.10, 83.80], 11, { animate: false }));
 await sleep(2000);
