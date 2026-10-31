@@ -179,3 +179,8 @@ body.lang-ne .d-head h2,body.lang-ne .brand b{font-family:"Noto Sans Devanagari"
 .rlabel.drop-name::before,.rlabel.route::before{display:none}
 .dn{display:inline-block;color:#fff;border:2px solid #fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;box-shadow:0 1px 6px rgba(0,0,0,.45);white-space:nowrap}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);vertical-align:-1px}
+
+.home-tab{color:#fff;text-decoration:none;font:600 12px Inter,sans-serif;padding:3px 0;opacity:.85;white-space:nowrap;border-bottom:1px solid transparent}
+.home-tab:hover{opacity:1;border-bottom-color:#5ec8f2}
+.brand .home-tab{margin-left:14px;padding-left:14px;border-left:1px solid rgba(255,255,255,.3)}
+@media (max-width:600px){.brand .home-tab{margin-left:8px;padding-left:8px}}
