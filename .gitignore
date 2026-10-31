@@ -1,0 +1,10 @@
+node_modules/
+data/raw/
+data/work/
+site/data/
+site/assets/app.js*
+kml-out/
+data/cache/
+docs/*.png
+data/admin-src/*-full.geojson
+test/out*

@@ -1,0 +1,38 @@
+{
+  "name": "nepal-river-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Trace every river and khola of Nepal from origin to exit: network, API, CLI, KML/GeoJSON export, web atlas.",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "fetch": "node --experimental-strip-types src/pipeline/fetch-osm.ts",
+    "build:network": "node --experimental-strip-types --max-old-space-size=8192 src/pipeline/build-network.ts",
+    "build:elevation": "node --experimental-strip-types src/pipeline/elevation.ts",
+    "build:site": "node --experimental-strip-types --max-old-space-size=8192 src/pipeline/export-site.ts",
+    "build:web": "node build-web.mjs",
+    "build": "npm run build:network && npm run build:elevation && npm run build:site && npm run build:web",
+    "serve": "node --experimental-strip-types src/server/server.ts",
+    "cli": "node --experimental-strip-types src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test:smoke": "node test/smoke.mjs test/out",
+    "setup:admin": "node scripts/setup-admin.mjs"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.22",
+    "@types/node": "^26.6.6",
+    "@types/pngjs": "^6.0.5",
+    "@types/rbush": "^4.0.0",
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^25.16.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "kdbush": "^4.1.0",
+    "leaflet": "^1.9.4",
+    "pngjs": "^7.0.0",
+    "rbush": "^4.0.1"
+  }
+}
