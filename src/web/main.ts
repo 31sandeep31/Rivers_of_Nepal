@@ -482,6 +482,11 @@ map.on("click", e => { if (S.dropMode) { void runDrop(e.latlng); return; } if (S
 $("btnMenu").onclick = () => $("panel").classList.toggle("open");
 
 // ------------------------------------------------------------------ drop water: where does rain on this spot go?
+/** one colour per river along the route, shared by the line, the labels, the droplet name and the panel */
+const ROUTE_COL = ["#f08c00", "#d6336c", "#7048e8", "#1c7ed6", "#0ca678", "#e03131", "#9c36b5", "#5c940d"];
+const routeCol = (i: number) => ROUTE_COL[i % ROUTE_COL.length];
+const routeSlice = (r: FlowResult, j: number) => r.route.slice(r.segments[j].from, (r.segments[j + 1]?.from ?? r.route.length - 1) + 1);
+const pill = (name: string, col: string) => `<span class="dn" style="background:${col}">${esc(name)}</span>`;
 function toast(msg: string, ms = 2500) {
   document.querySelector(".toast")?.remove();
   const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; $("map").parentElement!.appendChild(el);
@@ -516,7 +521,7 @@ function drawDrop(r: FlowResult, ll: L.LatLng, animate: boolean) {
   add(L.polyline(ov, { color: "#fff", weight: 7, opacity: 0.95, renderer: canvas, interactive: false }));
   add(L.polyline(ov, { color: "#1e90ff", weight: 3.5, dashArray: "1 7", lineCap: "round", renderer: canvas, interactive: false }));
   add(L.polyline(rt, { color: "#fff", weight: 9, opacity: 0.95, renderer: canvas, interactive: false }));
-  add(L.polyline(rt, { color: "#f08c00", weight: 5, opacity: 1, renderer: canvas, interactive: false }));
+  r.segments.forEach((_, j) => add(L.polyline(latlngs(routeSlice(r, j)), { color: routeCol(j), weight: 5, opacity: 1, lineCap: "round", renderer: canvas, interactive: false })));
   add(L.marker([r.entry.ll[1], r.entry.ll[0]], { icon: L.divIcon({ className: "", html: '<div class="pin conf" style="width:14px;height:14px"></div>', iconSize: [14, 14] }) }).bindTooltip(T("tip.reaches", { name: rn(r.entry.river.id, r.entry.river.name) }), { direction: "top" }));
   const end = r.route[r.route.length - 1];
   add(L.marker([end[1], end[0]], { icon: L.divIcon({ className: "", html: '<div class="pin mouth"></div>', iconSize: [18, 18] }) }).bindTooltip(r.exit === "border" ? T("tip.exit") : T("tip.end"), { direction: "top" }));
@@ -525,15 +530,11 @@ function drawDrop(r: FlowResult, ll: L.LatLng, animate: boolean) {
   const all = () => map.fitBounds(L.latLngBounds([...ov, ...rt]).pad(0.12), { ...pad, maxZoom: 13, animate: true, duration: 1.5 });
   if (animate) { map.fitBounds(L.latLngBounds(ov).pad(0.6), { ...pad, maxZoom: 15, animate: true }); animateDrop(r, all); } else all();
 }
-/** name of every river the water passes through, placed along its own stretch of the route */
+/** name of every river the water passes through, in that river's colour, placed on its own stretch of the route */
 function labelRoute(r: FlowResult) {
-  const n = r.segments.length; if (!n) return;
-  // split the route polyline by each segment's length so the label sits on that river's part
-  let cursor = 0; const pts = r.route, total = r.segments.reduce((a, s) => a + s.km, 0) || 1;
-  r.segments.forEach(sg => {
-    const share = Math.max(1, Math.round(pts.length * (sg.km / total)));
-    const mid = pts[Math.min(pts.length - 1, cursor + (share >> 1))]; cursor += share;
-    L.marker([mid[1], mid[0]], { interactive: false, opacity: 0 }).bindTooltip(rn(sg.id, sg.name), { permanent: true, direction: "center", className: "rlabel route" }).addTo(lblGroup);
+  r.segments.forEach((sg, j) => {
+    const sl = routeSlice(r, j), mid = sl[sl.length >> 1];
+    L.marker([mid[1], mid[0]], { interactive: false, opacity: 0 }).bindTooltip(pill(rn(sg.id, sg.name), routeCol(j)), { permanent: true, direction: "center", className: "rlabel route" }).addTo(lblGroup);
   });
 }
 function animateDrop(r: FlowResult, onRiver: () => void) {
@@ -542,16 +543,11 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
   const lens = phases.map(ph => { const c = [0]; for (let i = 1; i < ph.pts.length; i++) c.push(c[i - 1] + Math.hypot((ph.pts[i][0] - ph.pts[i - 1][0]) * 111, (ph.pts[i][1] - ph.pts[i - 1][1]) * 96)); return c; });
   const token = ++S.dropAnim, t0 = performance.now();
   const m = L.marker(phases[0].pts[0], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: "", html: '<div class="drop-ic"></div>', iconSize: [18, 18], iconAnchor: [9, 14] }) }).addTo(selGroup);
-  // the name of whatever the droplet is on (the slope, then each river in turn) travels beside it
-  const segKm = r.segments.reduce((a, g) => a + g.km, 0) || 1;
-  const nameAt = (k: number, frac: number) => {
-    if (k === 0) return T("drop.overland.name");
-    let acc = 0; const target = frac * segKm;
-    for (const g of r.segments) { acc += g.km; if (target <= acc) return rn(g.id, g.name); }
-    const lastSeg = r.segments[r.segments.length - 1]; return lastSeg ? rn(lastSeg.id, lastSeg.name) : "";
-  };
+  // the name of whatever the droplet is on (the slope, then each river in turn) travels beside it, in that river's colour
+  const segAt = (idx: number) => { let j = 0; r.segments.forEach((g, q) => { if (g.from <= idx) j = q; }); return j; };
+  const labelHtml = (k: number, idx: number) => { if (k === 0) return pill(T("drop.overland.name"), "#1e90ff"); const j = segAt(idx); return pill(rn(r.segments[j].id, r.segments[j].name), routeCol(j)); };
   let shown = "";
-  m.bindTooltip(nameAt(0, 0), { permanent: true, direction: "right", offset: [14, -8], className: "rlabel drop-name" });
+  m.bindTooltip(labelHtml(0, 0), { permanent: true, direction: "right", offset: [14, -8], className: "rlabel drop-name" });
   let reframed = false;
   const tick = (now: number) => {
     if (token !== S.dropAnim) { selGroup.removeLayer(m); return; }
@@ -562,7 +558,7 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
     let i = 1; while (i < cum.length - 1 && cum[i] < f) i++;
     const tt = (f - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
     m.setLatLng([pts[i - 1][0] + tt * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + tt * (pts[i][1] - pts[i - 1][1])]);
-    const label = nameAt(k, f / total);
+    const label = labelHtml(k, i - 1);
     if (label !== shown) { shown = label; m.setTooltipContent(label); }
     if (el < phases[0].dur + phases[1].dur) requestAnimationFrame(tick);
   };
@@ -571,7 +567,7 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
 function renderDrop(r: FlowResult) {
   const dv = $("detailView");
   const stat = (v: string, l: string) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
-  const riverNames = r.segments.map(sg => link(sg.id, rn(sg.id, sg.name))).join(' <span class="arrow">→</span> ');
+  const riverNames = r.segments.map((sg, j) => `<i class="dot" style="background:${routeCol(j)}"></i>${link(sg.id, rn(sg.id, sg.name))}`).join(' <span class="arrow">→</span> ');
   dv.innerHTML = `<div class="d-head drop-view"><button class="back" id="btnBack">${esc(T("back"))}</button><h2>${esc(T("drop.title"))}</h2>
       <div class="r-sub">${esc(dms(r.drop.ll, LANG))}${r.drop.at ? " · " + esc(placeName(r.drop.at)) : ""}</div></div>
     ${r.ok ? `<div class="stats">${stat(KM(r.overlandKm), T("drop.overland"))}${stat(KM(r.totalKm), T("drop.total"))}${stat(NUM(r.segments.length), T(r.segments.length === 1 ? "drop.river" : "drop.rivers"))}

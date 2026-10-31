@@ -174,5 +174,7 @@ body.lang-ne{font-family:"Noto Sans Devanagari",Inter,system-ui,sans-serif}
 body.lang-ne .d-head h2,body.lang-ne .brand b{font-family:"Noto Sans Devanagari",Sora,sans-serif}
 .alt{color:var(--muted);font-weight:400}
 
-.rlabel.drop-name{background:#0a4a74;color:#fff;border:2px solid #fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;box-shadow:0 1px 6px rgba(0,0,0,.4);white-space:nowrap}
-.rlabel.drop-name::before{display:none}
+.rlabel.drop-name,.rlabel.route{background:transparent;border:0;box-shadow:none;padding:0}
+.rlabel.drop-name::before,.rlabel.route::before{display:none}
+.dn{display:inline-block;color:#fff;border:2px solid #fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;box-shadow:0 1px 6px rgba(0,0,0,.45);white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);vertical-align:-1px}

@@ -23,7 +23,7 @@ export interface FlowResult {
   drop: { ll: LonLat; el: number | null; at: Place | null };
   overland: LonLat[]; overlandKm: number;
   entry?: { ll: LonLat; el: number | null; at: Place | null; river: { id: string; name: string; named: boolean; cls: string; basin: string } };
-  route: LonLat[]; segments: { id: string; name: string; named: boolean; km: number }[];
+  route: LonLat[]; segments: { id: string; name: string; named: boolean; km: number; from: number }[];
   totalKm: number; exit?: "border" | "sink"; steps: string[];
 }
 
@@ -94,8 +94,9 @@ export async function flowFrom(lon: number, lat: number, deps: FlowDeps, ctx: Ct
   const restKm = (cum[cum.length - 1] - pj.chain) / 1000;
   const segs = routeSegments(d, deps.feat, deps.lengthKm);
   result.route = [...rest];
-  for (const s of segs) result.route.push(...s.pts);
-  result.segments = [{ id: d.id, name: d.name, named: d.named, km: restKm }, ...segs.map(s => ({ id: s.id, name: s.name, named: s.named, km: s.km }))];
+  const starts = [0];
+  for (const s of segs) { starts.push(result.route.length); result.route.push(...s.pts); }
+  result.segments = [{ id: d.id, name: d.name, named: d.named, km: restKm, from: 0 }, ...segs.map((s, i) => ({ id: s.id, name: s.name, named: s.named, km: s.km, from: starts[i + 1] }))];
   result.totalKm = result.overlandKm + result.segments.reduce((a, s) => a + s.km, 0);
   const tail = segs.length ? deps.detail(segs[segs.length - 1].id) : d;
   result.exit = tail?.mouth.how === "border" ? "border" : tail?.mouth.how === "sink" ? "sink" : undefined;
