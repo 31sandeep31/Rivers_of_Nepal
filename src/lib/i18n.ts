@@ -25,7 +25,7 @@ const D: Record<string, [string, string]> = {
   "back": ["← all rivers", "← सबै नदी"],
   "also": ["also", "अर्को नाम"], "name.geonames": ["name: GeoNames (approx.)", "नाम: GeoNames (अनुमानित)"],
   "name.geonames.tip": ["Name taken from the GeoNames gazetteer and matched to this stream by location, verify locally", "GeoNames बाट लिइएको नाम, स्थानका आधारमा मिलाइएको; स्थानीय रूपमा पुष्टि गर्नुहोस्"],
-  "order": ["Strahler order {n}", "स्ट्राहलर श्रेणी {n}"], "seasonal": ["seasonal", "मौसमी"], "basin.suffix": ["{b} basin", "{b} जलाधार"],
+  "order": ["Strahler order {n}", "स्ट्राहलर श्रेणी {n}"], "seasonal": ["seasonal", "मौसमी"],
   "s.main": ["main course", "मुख्य बहाव"], "s.total": ["all mapped channels", "नक्सांकित सबै धारा"], "s.tribs": ["tributaries upstream ({d} direct)", "माथिल्ला सहायक नदी ({d} प्रत्यक्ष)"],
   "s.elsrc": ["origin elevation", "उद्गमको उचाइ"], "s.elmouth": ["mouth elevation", "मुहानको उचाइ"], "s.slope": ["average gradient", "औसत भिरालोपन"],
   "s.far": ["farthest source to mouth", "टाढाको मूलदेखि मुहानसम्म"],
@@ -73,14 +73,13 @@ const D: Record<string, [string, string]> = {
   // basins
   "Koshi": ["Koshi", "कोशी"], "Gandaki (Narayani)": ["Gandaki (Narayani)", "गण्डकी (नारायणी)"], "Karnali": ["Karnali", "कर्णाली"], "Mahakali": ["Mahakali", "महाकाली"],
   "Mechi": ["Mechi", "मेची"], "Kankai": ["Kankai", "कंकाई"], "Kamala": ["Kamala", "कमला"], "Bagmati": ["Bagmati", "बागमती"], "West Rapti": ["West Rapti", "पश्चिम राप्ती"], "Babai": ["Babai", "बबई"],
-  "Other / unresolved": ["Other / unresolved", "अन्य / अनिश्चित"],
-  // province names
-  "Koshi Province": ["Koshi", "कोशी"], "Madhesh": ["Madhesh", "मधेश"], "Bagmati Province": ["Bagmati", "बागमती"], "Gandaki": ["Gandaki", "गण्डकी"], "Lumbini": ["Lumbini", "लुम्बिनी"],
-  "Karnali Province": ["Karnali", "कर्णाली"], "Sudurpashchim": ["Sudurpashchim", "सुदूरपश्चिम"],
+  "Other / unresolved": ["Basin not determined", "जलाधार निर्धारण भएन"],
+  // province names (also used for the province border labels)
+  "Madhesh": ["Madhesh", "मधेश"], "Gandaki": ["Gandaki", "गण्डकी"], "Lumbini": ["Lumbini", "लुम्बिनी"], "Sudurpashchim": ["Sudurpashchim", "सुदूरपश्चिम"],
   // palika types
   "Gaunpalika": ["Rural Municipality", "गाउँपालिका"], "Nagarpalika": ["Municipality", "नगरपालिका"], "Upamahanagarpalika": ["Sub-Metropolitan City", "उप-महानगरपालिका"], "Mahanagarpalika": ["Metropolitan City", "महानगरपालिका"],
   // narrative
-  "n.origin.rises": ["Origin at {ll}{el}{place}", "उद्गम {ll}{el}{place}"], "n.origin.formed": ["Begins {place}where {a} meet", "{place}{a} मिलेर सुरु हुन्छ"],
+  "n.origin.rises": ["Origin at {ll}{el}{place}", "उद्गम {ll}{el}{place}"], "n.origin.enters": ["Enters Nepal at {ll}{el}{place}", "{ll}{el}{place} मा नेपालमा प्रवेश गर्छ"], "n.origin.formed": ["Begins {place}where {a} meet", "{place}{a} मिलेर सुरु हुन्छ"],
   "n.el": [", {m} m", ", {m} मिटर"], "n.in": [" in {p}", " {p} मा"], "n.at": [" at {p}", " {p} मा"],
   "n.area.first": ["In {p} ({prov} Province), {km} here", "{p} ({prov} प्रदेश), यहाँ {km}"], "n.area.next": ["Enters {p} ({prov} Province), {km} here", "{p} ({prov} प्रदेश) मा पस्छ, यहाँ {km}"],
   "n.boundary": ["Forms the boundary between {a} and {b}, {km}", "{a} र {b} बीचको सिमाना बनाउँछ, {km}"],
@@ -92,11 +91,13 @@ const D: Record<string, [string, string]> = {
   "n.far": ["Farthest source: {ll}{place}, via {via} ({len} from there to the mouth)", "टाढाको मूल: {ll}{place}, {via} हुँदै (त्यहाँदेखि मुहानसम्म {len})"],
   "sum.origin": ["{name} rises at {ll}{el}{place}{zone}.", "{name} {ll}{el}{place}बाट उद्गम हुन्छ{zone}।"],
   "sum.formed": ["{name} begins {place}at the meeting of {a}.", "{name} {place}{a} को संगमबाट सुरु हुन्छ।"],
-  "sum.far": ["Its farthest source is at {ll}{place}, reached via {via}; measured from there the river is {len} long.", "यसको सबैभन्दा टाढाको मूल {ll}{place} मा छ ({via} हुँदै); त्यहाँदेखि नदी {len} लामो छ।"],
+  "sum.enters": ["{name} enters Nepal at {ll}{el}{place}; its source lies outside the mapped area.", "{name} {ll}{el}{place} मा नेपालमा प्रवेश गर्छ; यसको मूल नक्सांकित क्षेत्र बाहिर छ।"],
+  "sum.far": ["Its farthest source is at {ll}{place}, reached via {via}; measured from there the river is {len} long.", "यसको सबैभन्दा टाढाको मूल {ll}{place} छ ({via} हुँदै); त्यहाँदेखि नदी {len} लामो छ।"],
   "sum.names": ["Along its course the channel is also known as {r}.", "बहावको क्रममा यही धारालाई {r} पनि भनिन्छ।"],
   "sum.course": ["It flows {km} through {n} local levels ({list}) across {d} districts ({dl}).", "यो {n} स्थानीय तह ({list}) हुँदै {d} जिल्ला ({dl}) मा {km} बग्छ।"],
   "sum.exit.joins": ["After {km} it flows into {into}{at} (km {k} of {into}).", "{km} पछि यो{at} {into} मा मिसिन्छ ({into} को कि.मी. {k})।"],
-  "sum.exit.becomes": ["At {at}it meets {partners}and continues as one channel. From this point it is called {name}.", "{at}यो {partners}सँग मिलेर एउटै धारा बन्छ। यहाँदेखि यसलाई {name} भनिन्छ।"],
+  "sum.exit.becomes": ["{at}it meets {partners}and continues as one channel. From this point it is called {name}.", "{at}यो {partners}सँग मिलेर एउटै धारा बन्छ। यहाँदेखि यसलाई {name} भनिन्छ।"],
+  "sum.atmouth": ["At its mouth ", "मुहानमा "],
   "sum.exit.border": ["It leaves Nepal across the international border{at}.", "यो{at} अन्तर्राष्ट्रिय सिमाना पार गरी नेपाल छोड्छ।"],
   "sum.exit.sink": ["The mapped course ends{at}; the continuation is not mapped in OpenStreetMap (it may sink into the Terai plain, feed a canal, or be missing).", "नक्सांकित बहाव{at} सकिन्छ; अघिको बाटो OpenStreetMap मा छैन (तराईमा हराउन, नहरमा जान वा छुटेको हुन सक्छ)।"],
   "sum.zone": [", an area of {z} character", ", {z} स्वरूपको क्षेत्र"],
@@ -114,7 +115,7 @@ const D: Record<string, [string, string]> = {
   "f.loop": ["The water circles in a flat area before reaching a mapped stream.", "पानी नक्सांकित खोल्सामा पुग्न अघि समथर ठाउँमा घुमिरहन्छ।"],
   "f.long": ["The flow path is longer than 9,000 cells without reaching a mapped stream.", "बहावको बाटो ९,००० कोष्ठभन्दा लामो भए पनि नक्सांकित खोल्सा भेटिएन।"],
   "f.range": ["lat/lon must be inside Nepal's extent", "अक्षांश/देशान्तर नेपालको दायराभित्र हुनुपर्छ"],
-  "unit.km": ["km", "कि.मी."], "unit.m": ["m", "मिटर"], "n.unnamedfeeds": ["Unnamed stream → {p}", "नाम नभएको खोल्सो → {p}"],
+  "unit.km": ["km", "कि.मी."], "unit.mkm": ["m/km", "मिटर/कि.मी."], "n.districts": ["Districts", "जिल्ला"], "at.pre": ["at {p} ", "{p} मा "], "unit.m": ["m", "मिटर"], "n.unnamedfeeds": ["Unnamed stream → {p}", "नाम नभएको खोल्सो → {p}"],
 };
 
 export function t(lang: Lang, key: string, p?: Record<string, string | number>): string {
