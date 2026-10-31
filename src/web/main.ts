@@ -552,7 +552,7 @@ function labelRoute(r: FlowResult) {
 }
 function animateDrop(r: FlowResult, onRiver: () => void) {
   const toLL = (a: [number, number][]) => a.map(p => [p[1], p[0]] as L.LatLngTuple);
-  const phases = [{ pts: toLL(r.overland), dur: 3500 }, { pts: toLL(r.route), dur: Math.min(12000, Math.max(4500, r.totalKm * 30)) }];
+  const phases = [{ pts: toLL(r.overland), dur: 3500 }, { pts: toLL(r.route), dur: Math.min(24000, Math.max(6000, r.totalKm * 40)) }];
   const lens = phases.map(ph => { const c = [0]; for (let i = 1; i < ph.pts.length; i++) c.push(c[i - 1] + Math.hypot((ph.pts[i][0] - ph.pts[i - 1][0]) * 111, (ph.pts[i][1] - ph.pts[i - 1][1]) * 96)); return c; });
   const token = ++S.dropAnim, t0 = performance.now();
   const m = L.marker(phases[0].pts[0], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: "", html: '<div class="drop-ic"></div>', iconSize: [18, 18], iconAnchor: [9, 14] }) }).addTo(selGroup);
@@ -563,7 +563,9 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
   m.bindTooltip(labelHtml(0, 0), { permanent: true, direction: "right", offset: [14, -8], className: "rlabel drop-name" });
   // river phase: one gentle zoom to a followable level, then the camera glides after the droplet (no sudden zoom-out)
   const shift = innerWidth > 820 ? 190 : 0; // half the side panel, so the droplet sits in the middle of the visible map
-  const followZ = Math.min(11, map.getBoundsZoom(L.latLngBounds(phases[1].pts).pad(0.12)));
+  // as close as possible while the droplet stays on screen: about 150 px per second along the ground
+  const kmPerS = r.totalKm / (phases[1].dur / 1000), mPerPx = Math.max(1, kmPerS * 1000 / 150);
+  const followZ = Math.round(Math.min(13, Math.max(8, Math.log2(156543 * Math.cos(phases[1].pts[0][0] * Math.PI / 180) / mPerPx))));
   const centreOn = (ll: L.LatLngExpression, z: number) => map.unproject(map.project(ll, z).subtract([shift, 0]), z);
   let reframed = false, following = true, followFrom = 0;
   const stopFollow = () => { following = false; };
@@ -573,7 +575,7 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
     const el = now - t0, k = el < phases[0].dur ? 0 : 1, local = k === 0 ? el : el - phases[0].dur;
     if (k === 1 && !reframed) {
       reframed = true;
-      if (following) { map.setView(centreOn(phases[1].pts[0], followZ), followZ, { animate: true, duration: 1 }); followFrom = now + 1000; }
+      if (following) { map.flyTo(centreOn(phases[1].pts[0], followZ), followZ, { duration: 1.6 }); followFrom = now + 1700; }
     }
     const pts = phases[k].pts, cum = lens[k], total = cum[cum.length - 1] || 1;
     const f = Math.min(1, local / phases[k].dur) * total;
