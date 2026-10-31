@@ -15,8 +15,11 @@ tributaries join it, where it meets another river and what it is called from the
 
 ```bash
 npm install
-npm run fetch            # OSM tiles -> data/raw (resumable, ~30 min)
-npm run build            # network -> elevation -> site data -> web bundle
+npm run setup:admin      # copy the Survey Department boundaries from ../hydro (needed once)
+npm run fetch            # OSM waterway tiles -> data/raw (resumable, ~30 min)
+npm run fetch:terrain    # DEM tiles -> data/cache/terrarium (~2 min, 127 MB)
+npm run build            # network -> site data -> web bundle
+npm run audit            # consistency checks on the built data
 npm run serve            # http://localhost:8080
 ```
 
@@ -54,13 +57,19 @@ npm run cli -- bulk-kml out/             # one KML per named river + one per bas
 
 Click **💧 Drop water** in the web atlas, then click anywhere in Nepal. The server follows the steepest descent over a
 30 m terrain model (AWS Terrarium tiles, cached in `data/cache/terrarium`) until it is within 70 m of a mapped stream,
-then follows that stream and every river it joins to the exit – with an animated droplet, a step-by-step story and KML export.
+then follows that stream and every river it joins to the exit, with an animated droplet, a step-by-step story and KML export.
 The same computation is available as `/api/flow` and `npm run cli -- flow <lon> <lat>`.
 This feature needs the Node server (the terrain tiles are not readable from a static host).
 
+## Language
+
+The **EN / नेपाली** switch in the top bar translates the whole interface, the generated stories, class, basin and zone
+names, river names (OSM `name:ne` or GeoNames where available) and the 77 district names. Palika names have no Nepali
+source in the boundary data and stay in Latin script. The API accepts `?lang=ne`, the CLI `--lang ne`.
+
 ## Using the map
 
-* **Click a river** – everything else is hidden; you see the river, all its tributaries and its route onward. Use the
+* **Click a river**: everything else is hidden; you see the river, all its tributaries and its route onward. Use the
   *Show on map* options (tributaries: all / direct only, unnamed streams, route onward, other rivers faint) or click the
   legend entries to change what is visible.
 * **Borders** (province / district / palika) are toggled in the top bar and stay available in every view.
@@ -68,12 +77,19 @@ This feature needs the Node server (the terrain tiles are not readable from a st
 
 ## How the network is built
 
-1. **Geometry & names** – OpenStreetMap `waterway=river|stream`, flow direction = drawing direction.
-2. **Topology** – a way flows into the way that starts at its end node (continuation) or that has a vertex there
+1. **Geometry and names**: OpenStreetMap `waterway=river|stream`, flow direction = drawing direction.
+2. **Topology**: a way flows into the way that starts at its end node (continuation) or that has a vertex there
    (tributary junction); dangling ends are snapped within 30 m.
-3. **Rivers** – ways are chained into one river while the name stays the same; unnamed headwaters inherit the downstream
+3. **Rivers**: ways are chained into one river while the name stays the same; unnamed headwaters inherit the downstream
    name. Where names differ at a confluence the upstream river *becomes* the downstream one ("from here it is called …").
-4. **Enrichment** – local level / district / province by point-in-polygon against the Survey Department boundaries,
+4. **Direction check**: before the network is built, every way whose end is clearly higher than its start
+   (more than 25 m and more than 1 % of its length on the terrain model) is reversed.
+5. **Name changes along one channel**: an unbranched channel that changes name (Bheri, then Dharapani Khola, then Bheri)
+   is one river. The longest name wins, the other names become aliases and "local names" with their km ranges, and all of
+   them are searchable. A real confluence rename (Trishuli + Kali Gandaki to Narayani) is kept as a rename.
+6. **Farthest source**: for every river the longest path from any headwater, through tributaries too, is reported, together
+   with the rivers that form it when it begins at a confluence.
+7. **Enrichment**: local level / district / province by point-in-polygon against the Survey Department boundaries,
    stream order (Strahler), basin (by downstream chain), class, origin zone from the Copernicus 30 m elevation.
 
 Classes combine the Strahler order of the *mapped* network with a length tier, because OSM headwaters are often missing.
