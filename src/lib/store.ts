@@ -4,12 +4,14 @@ import { join } from "node:path";
 import type { LineFeature, Place, RiverDetail, RiverIndexEntry, SiteMeta } from "./types.ts";
 import { RegionIndex, toRegions, type LonLat } from "./geo.ts";
 import type { RiverHit } from "./flow.ts";
+import type { PlaceNames } from "./i18n.ts";
 
 export interface Query { q?: string; basin?: string; cls?: string; province?: string; district?: string; municipality?: string; zone?: string; unnamed?: boolean; sort?: "len" | "name" | "order" }
 const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g, "");
 
 export class Store {
   meta: SiteMeta;
+  placeNames: PlaceNames = { districts: {}, provinces: {} };
   index: RiverIndexEntry[];
   byId = new Map<string, RiverIndexEntry>();
   children = new Map<string, string[]>();
@@ -21,6 +23,7 @@ export class Store {
     this.dir = dir;
     this.meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
     this.index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
+    try { this.placeNames = JSON.parse(readFileSync(join(dir, "places_ne.json"), "utf8")); } catch { /* optional */ }
     for (const r of this.index) {
       this.byId.set(r.id, r);
       this.hay.set(r.id, norm([r.n, r.en, r.ne, r.al.join(" "), r.pn, r.d.join(" "), r.mu.join(" "), r.t].join(" ")));
@@ -43,6 +46,7 @@ export class Store {
     return acc;
   }
 
+  private nameHay = new Map<string, string>();
   search(p: Query): RiverIndexEntry[] {
     const words = norm(p.q).split(/\s+/).filter(Boolean);
     const m = p.municipality?.toLowerCase();
@@ -57,7 +61,14 @@ export class Store {
       const h = this.hay.get(r.id)!;
       return words.every(w => h.includes(w));
     });
-    return res.sort(p.sort === "name" ? (a, b) => a.n.localeCompare(b.n) : p.sort === "order" ? (a, b) => b.o - a.o || b.l - a.l : (a, b) => b.l - a.l);
+    // rivers whose own names match come before rivers that only match through their parent, district or palika
+    const nameRank = (r: RiverIndexEntry) => {
+      if (!words.length) return 0;
+      let h = this.nameHay.get(r.id); if (h === undefined) this.nameHay.set(r.id, h = norm([r.n, r.en, r.ne, r.al.join(" ")].join(" ")));
+      return words.every(w => h!.includes(w)) ? 0 : 1;
+    };
+    const by = p.sort === "name" ? (a: RiverIndexEntry, b: RiverIndexEntry) => a.n.localeCompare(b.n) : p.sort === "order" ? (a: RiverIndexEntry, b: RiverIndexEntry) => b.o - a.o || b.l - a.l : (a: RiverIndexEntry, b: RiverIndexEntry) => b.l - a.l;
+    return res.sort((a, b) => nameRank(a) - nameRank(b) || by(a, b));
   }
 
   /** id, exact name, or best fuzzy match (longest river wins ties) */

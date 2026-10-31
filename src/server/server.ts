@@ -1,5 +1,5 @@
 /**
- * Nepal River Atlas – API + static file server (no dependencies).
+ * Nepal River Atlas: API and static file server (no dependencies).
  *   npm run serve            http://localhost:8080
  *   PORT=3000 npm run serve
  *
@@ -8,9 +8,9 @@
  *   GET /api/rivers/:id                  full record (JSON)
  *   GET /api/rivers/:id.kml[?tributaries=1]
  *   GET /api/rivers/:id.geojson[?tributaries=1]
- *   GET /api/rivers/:id/story            plain-text origin → exit narrative
+ *   GET /api/rivers/:id/story[?lang=ne]  plain-text origin → exit narrative (English or Nepali)
  *   GET /api/near?lat=&lon=&r=500        which river(s) pass here?
- *   GET /api/flow?lat=&lon=              drop a raindrop: overland path to the first stream, then its route to the exit
+ *   GET /api/flow?lat=&lon=[&lang=ne]    drop a raindrop: overland path to the first stream, then its route to the exit
  *   GET /api/export.(kml|geojson|csv)?<same filters as /api/rivers>   bulk export of any selection
  *   GET /api/districts/:name.kml         every river touching a district (also /api/basins/:name.kml)
  */
@@ -19,7 +19,8 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { Store, type Query } from "../lib/store.ts";
 import { csv, geojson, riverKml, setKml } from "../lib/export.ts";
-import { storyText } from "../lib/story.ts";
+import { makeCtx, storyText } from "../lib/story.ts";
+import type { Lang } from "../lib/i18n.ts";
 import { DATA, OUT, SITE } from "../pipeline/paths.ts";
 import { flowFrom, type FlowDeps } from "../lib/flow.ts";
 import { Terrain } from "./terrain.ts";
@@ -52,6 +53,8 @@ function selection(q: Query) {
   return { res, feats: res.map(r => lines.get(r.id)!).filter(Boolean) };
 }
 
+const ctxOf = (u: URL) => makeCtx((u.searchParams.get("lang") === "ne" ? "ne" : "en") as Lang, store.byId, store.placeNames);
+
 async function api(u: URL, res: import("node:http").ServerResponse) {
   const path = decodeURIComponent(u.pathname).replace(/^\/api\//, "");
   let m: RegExpMatchArray | null;
@@ -76,7 +79,7 @@ async function api(u: URL, res: import("node:http").ServerResponse) {
     return send(res, 200, geojson(feats, store.byId), MIME[".geojson"], attach(`${d.id}.geojson`));
   }
   if ((m = path.match(/^rivers\/([a-z0-9-]+)\/story$/))) {
-    const d = store.detail(m[1]); return d ? send(res, 200, storyText(d), "text/plain; charset=utf-8") : json(res, { error: "unknown river" }, 404);
+    const d = store.detail(m[1]); return d ? send(res, 200, storyText(d, ctxOf(u)), "text/plain; charset=utf-8") : json(res, { error: "unknown river" }, 404);
   }
   if ((m = path.match(/^rivers\/([a-z0-9-]+)$/))) {
     const d = store.detail(m[1]); return d ? json(res, d) : json(res, { error: "unknown river" }, 404);
@@ -84,7 +87,7 @@ async function api(u: URL, res: import("node:http").ServerResponse) {
   if (path === "flow") {
     const lat = Number(u.searchParams.get("lat")), lon = Number(u.searchParams.get("lon"));
     if (!isFinite(lat) || !isFinite(lon) || lat < 26 || lat > 31 || lon < 79 || lon > 89) return json(res, { ok: false, message: "lat/lon must be inside Nepal's extent" }, 400);
-    return json(res, await flowFrom(lon, lat, flowDeps));
+    return json(res, await flowFrom(lon, lat, flowDeps, ctxOf(u)));
   }
   if (path === "near") {
     const lat = Number(u.searchParams.get("lat")), lon = Number(u.searchParams.get("lon"));
@@ -102,7 +105,7 @@ async function api(u: URL, res: import("node:http").ServerResponse) {
     const { res: rs, feats } = selection({ [key]: m[2], unnamed: u.searchParams.get("unnamed") === "1" } as Query);
     const name = `${m[2]}-rivers`;
     if (m[3] === "csv") return send(res, 200, csv(rs), "text/csv; charset=utf-8", attach(name + ".csv"));
-    if (m[3] === "kml") return send(res, 200, setKml(`${m[2]} – rivers (${rs.length})`, feats, store.byId), KML, attach(name + ".kml"));
+    if (m[3] === "kml") return send(res, 200, setKml(`${m[2]}: rivers (${rs.length})`, feats, store.byId), KML, attach(name + ".kml"));
     return send(res, 200, geojson(feats, store.byId), MIME[".geojson"], attach(name + ".geojson"));
   }
   return json(res, { error: "not found", docs: "see header of src/server/server.ts" }, 404);

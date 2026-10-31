@@ -1,7 +1,7 @@
 /**
  * Command-line access to the atlas.
  *   npm run cli -- search pidhi
- *   npm run cli -- show "Kali Gandaki"            (id or name)  → origin-to-exit story
+ *   npm run cli -- show "Kali Gandaki" [--lang ne]            (id or name)  → origin-to-exit story
  *   npm run cli -- kml "Kali Gandaki" --tributaries -o kaligandaki.kml
  *   npm run cli -- kml --district Syangja -o syangja.kml
  *   npm run cli -- geojson --basin Koshi -o koshi.geojson
@@ -15,7 +15,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Store, type Query } from "./lib/store.ts";
 import { csv, geojson, riverKml, setKml } from "./lib/export.ts";
-import { kmText, storyText } from "./lib/story.ts";
+import { makeCtx, storyText } from "./lib/story.ts";
+import type { Lang } from "./lib/i18n.ts";
 import { DATA, OUT } from "./pipeline/paths.ts";
 import { flowFrom } from "./lib/flow.ts";
 import { Terrain } from "./server/terrain.ts";
@@ -23,10 +24,11 @@ import { Terrain } from "./server/terrain.ts";
 const { values: v, positionals: pos } = parseArgs({
   allowPositionals: true,
   options: { out: { type: "string", short: "o" }, tributaries: { type: "boolean", short: "t" }, basin: { type: "string" }, district: { type: "string" }, province: { type: "string" },
-             municipality: { type: "string" }, class: { type: "string" }, unnamed: { type: "boolean" }, limit: { type: "string" }, sort: { type: "string" } },
+             municipality: { type: "string" }, lang: { type: "string" }, class: { type: "string" }, unnamed: { type: "boolean" }, limit: { type: "string" }, sort: { type: "string" } },
 });
 const [cmd, ...rest] = pos;
 const store = new Store(OUT);
+const ctx = makeCtx((v.lang === "ne" ? "ne" : "en") as Lang, store.byId, store.placeNames);
 const q = (text?: string): Query => ({ q: text, basin: v.basin, district: v.district, province: v.province, municipality: v.municipality, cls: v.class, unnamed: v.unnamed, sort: (v.sort as Query["sort"]) ?? "len" });
 const emit = (text: string, fallback: string) => { const f = v.out ?? fallback; writeFileSync(f, text); console.log("wrote", f, `(${(text.length / 1024).toFixed(0)} KB)`); };
 const hasFilter = () => v.basin || v.district || v.province || v.municipality || v.class;
@@ -43,10 +45,10 @@ function selection(text?: string) {
 switch (cmd) {
   case "search": {
     const rs = store.search(q(rest.join(" "))).slice(0, Number(v.limit) || 25);
-    for (const r of rs) console.log(`${r.id.padEnd(30)} ${r.n.padEnd(28)} ${r.c.padEnd(15)} ${kmText(r.l).padStart(8)}  ${r.b} · ${r.d.slice(0, 3).join(", ")}`);
+    for (const r of rs) console.log(`${r.id.padEnd(30)} ${r.n.padEnd(28)} ${r.c.padEnd(15)} ${(r.l + " km").padStart(10)}  ${r.b} · ${r.d.slice(0, 3).join(", ")}`);
     console.log(`${rs.length} shown`); break;
   }
-  case "show": console.log(storyText(river(rest.join(" ")).d)); break;
+  case "show": console.log(storyText(river(rest.join(" ")).d, ctx)); break;
   case "kml": case "geojson": case "csv": {
     if (!hasFilter() && rest.length) {
       const { r, d } = river(rest.join(" "));
@@ -69,7 +71,7 @@ switch (cmd) {
   }
   case "flow": {
     const [lon, lat] = rest.map(Number);
-    const r = await flowFrom(lon, lat, { terrain: new Terrain(join(DATA, "cache", "terrarium")), nearest: (a, b, m) => store.nearestRiver(a, b, m), detail: id => store.detail(id), feat: id => store.lines().get(id), lengthKm: store.lengthKm, place: (a, b) => store.place(a, b) });
+    const r = await flowFrom(lon, lat, { terrain: new Terrain(join(DATA, "cache", "terrarium")), nearest: (a, b, m) => store.nearestRiver(a, b, m), detail: id => store.detail(id), feat: id => store.lines().get(id), lengthKm: store.lengthKm, place: (a, b) => store.place(a, b) }, ctx);
     if (!r.ok) console.log(r.message); else { console.log(r.steps.join("\n")); if (v.out) emit(JSON.stringify(r), v.out); }
     break;
   }
