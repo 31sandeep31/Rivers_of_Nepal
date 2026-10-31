@@ -62,6 +62,20 @@ then follows that stream and every river it joins to the exit, with an animated 
 The same computation is available as `/api/flow` and `npm run cli -- flow <lon> <lat>`.
 This feature needs the Node server (the terrain tiles are not readable from a static host).
 
+## Deploy on Vercel
+
+The repository is deployable as it is: import it in Vercel (framework preset **Other**, everything else comes from `vercel.json`).
+
+* **Static site**: `site/` is the output directory; `npm run build:web` (run by Vercel) bundles the TypeScript client.
+* **Data**: `site/data` is committed in packed form (index, line shards and river details in 256 gzip bundles, about 30 MB
+  in 600 files); the browser decompresses it with `DecompressionStream`. Re-create it with `npm run build:site`.
+* **API and water drop**: `api/index.js` is one Vercel function (esbuild bundle of `src/server/vercel.ts`, committed, 90 KB).
+  `/api/*` is rewritten to it; it reads `site/data` from its bundle and fetches terrain tiles on demand into `/tmp`.
+  Rebuild it with `npm run build:api` after changing server code.
+* The raw OSM and terrain caches (`data/raw`, `data/cache`) are not needed and are ignored.
+
+The first water drop on a cold function takes a few seconds while it fetches terrain tiles.
+
 ## Reference rules and verification
 
 OpenStreetMap does not always use the standard river names (the Thuli Bheri is partly "Bharbun Khola" and "Bheri River",
