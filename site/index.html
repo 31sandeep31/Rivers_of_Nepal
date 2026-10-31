@@ -6,7 +6,7 @@
 <title>Nepal River Atlas · नेपालका नदीनाला</title>
 <meta name="description" content="Trace every river and khola of Nepal from origin to exit: course, tributaries, confluences, municipalities and KML export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -14,23 +14,26 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M3 22c4-1 5-6 9-6s5 5 9 5 5-6 8-8" fill="none" stroke="#5ec8f2" stroke-width="3" stroke-linecap="round"/><path d="M3 12c4-1 5-6 9-6s5 5 9 5 5-6 8-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg>
-    <div><b>Nepal River Atlas</b><span>नेपालका नदीनाला · origin → exit</span></div>
+    <div><b>Nepal River Atlas</b><span>नेपालका नदीनाला · <span data-i18n="brand.sub">origin → exit</span></span></div>
   </div>
   <div class="top-actions">
-    <button id="btnDrop" class="drop-btn" title="Click, then click anywhere on the map: see how rain on that spot reaches a river and leaves Nepal">💧 Drop water</button>
-    <div class="bnd top-bnd"><b>Borders</b>
-      <label><i class="k prov"></i><input type="checkbox" id="bProv" checked> Province</label>
-      <label><i class="k dist"></i><input type="checkbox" id="bDist" checked> District</label>
-      <label><i class="k loc"></i><input type="checkbox" id="bLoc"> Palika</label>
+    <button id="btnDrop" class="drop-btn" data-i18n="drop" data-i18n-title="drop.tip">💧 Drop water</button>
+    <div class="bnd top-bnd"><b data-i18n="borders">Borders</b>
+      <label><i class="k prov"></i><input type="checkbox" id="bProv" checked> <span data-i18n="b.prov">Province</span></label>
+      <label><i class="k dist"></i><input type="checkbox" id="bDist" checked> <span data-i18n="b.dist">District</span></label>
+      <label><i class="k loc"></i><input type="checkbox" id="bLoc"> <span data-i18n="b.loc">Palika</span></label>
     </div>
-    <label class="sel">Colour
+    <label class="sel"><span data-i18n="colour">Colour</span>
       <select id="colorMode">
-        <option value="basin">by basin</option>
-        <option value="river">each river different</option>
-        <option value="class">by size class</option>
+        <option value="basin" data-i18n="c.basin">by basin</option>
+        <option value="river" data-i18n="c.river">each river different</option>
+        <option value="class" data-i18n="c.class">by size class</option>
       </select>
     </label>
-    <label class="chk"><input type="checkbox" id="lblToggle" checked> Names</label>
+    <label class="chk"><input type="checkbox" id="lblToggle" checked> <span data-i18n="names">Names</span></label>
+    <div class="lang" id="langSwitch" role="group" data-i18n-title="lang.tip" title="Switch language">
+      <button id="langEn" class="on" type="button">EN</button><button id="langNe" type="button" class="ne">नेपाली</button>
+    </div>
     <button id="btnMenu" class="only-mobile" aria-label="Toggle panel">☰</button>
   </div>
 </header>
@@ -39,30 +42,30 @@
   <aside id="panel">
     <section id="listView">
       <div class="search">
-        <input id="q" type="search" placeholder="Search river, khola, nadi, municipality…  नाम खोज्नुहोस्" autocomplete="off">
+        <input id="q" type="search" data-i18n-ph="search.ph" placeholder="Search river, khola, nadi, municipality…" autocomplete="off">
       </div>
       <div class="filters">
-        <select id="fBasin"><option value="">All basins</option></select>
-        <select id="fClass"><option value="">All size classes</option></select>
-        <select id="fProv"><option value="">All provinces</option></select>
-        <select id="fDist"><option value="">All districts</option></select>
-        <select id="fZone"><option value="">Any origin zone</option></select>
+        <select id="fBasin"><option value="" data-i18n="f.basin">All basins</option></select>
+        <select id="fClass"><option value="" data-i18n="f.class">All size classes</option></select>
+        <select id="fProv"><option value="" data-i18n="f.prov">All provinces</option></select>
+        <select id="fDist"><option value="" data-i18n="f.dist">All districts</option></select>
+        <select id="fZone"><option value="" data-i18n="f.zone">Any origin zone</option></select>
         <select id="fSort">
-          <option value="len">Longest first</option>
-          <option value="name">A → Z</option>
-          <option value="order">Highest order</option>
+          <option value="len" data-i18n="sort.len">Longest first</option>
+          <option value="name" data-i18n="sort.name">A → Z</option>
+          <option value="order" data-i18n="sort.order">Highest order</option>
         </select>
       </div>
-      <label class="chk showall"><input type="checkbox" id="showAll"> show all streams at every zoom level</label>
+      <label class="chk showall"><input type="checkbox" id="showAll"> <span data-i18n="showall">show all streams at every zoom level</span></label>
       <div class="filters-row">
-        <label class="chk"><input type="checkbox" id="fUnnamed"> include unnamed streams</label>
-        <button id="btnReset" class="link">reset</button>
+        <label class="chk"><input type="checkbox" id="fUnnamed"> <span data-i18n="unnamed.incl">include unnamed streams</span></label>
+        <button id="btnReset" class="link" data-i18n="reset">reset</button>
       </div>
       <div class="result-head"><span id="resCount"></span>
-        <span class="exports"><button id="btnKmlSet" class="mini" title="Download these rivers as one KML">KML ⬇</button><button id="btnGjSet" class="mini" title="Download these rivers as GeoJSON">GeoJSON ⬇</button><button id="btnCsvSet" class="mini" title="Download the table as CSV">CSV ⬇</button></span>
+        <span class="exports"><button id="btnKmlSet" class="mini">KML ⬇</button><button id="btnGjSet" class="mini">GeoJSON ⬇</button><button id="btnCsvSet" class="mini">CSV ⬇</button></span>
       </div>
       <ul id="results"></ul>
-      <button id="btnMore" class="more" hidden>show more</button>
+      <button id="btnMore" class="more" hidden data-i18n="more">show more</button>
     </section>
 
     <section id="detailView" hidden></section>

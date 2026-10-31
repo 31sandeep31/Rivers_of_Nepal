@@ -3,7 +3,8 @@ import type { LineFeature, RiverDetail, RiverIndexEntry, SiteMeta } from "../lib
 import { csv, dropKml, geojson, riverKml, setKml } from "../lib/export.ts";
 import { routeSegments as routeSegmentsLib } from "../lib/route.ts";
 import type { FlowResult } from "../lib/flow.ts";
-import { dms, fmtPlace, kmText, routeOnward, storySteps } from "../lib/story.ts";
+import { digits, kmStr, mStr, provStr, t, tv, type Lang, type PlaceNames } from "../lib/i18n.ts";
+import { atPlace, atPre, basinLabel, basinStr, dms, elText, farthestText, fmtPlace, inPlace, joinAnd, makeCtx, routeOnward, storySteps, type Ctx } from "../lib/story.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const DATA = "data/";
@@ -23,8 +24,31 @@ interface Selected {
 const S = {
   meta: null as unknown as SiteMeta, idx: [] as RiverIndexEntry[], byId: new Map<string, RiverIndexEntry>(), children: new Map<string, string[]>(),
   layers: new Map<string, L.Polyline>(), feats: new Map<string, LineFeature>(), list: [] as RiverIndexEntry[], filterSet: new Set<string>(), anyFilter: false,
-  shown: 60, selected: null as Selected | null, dropMode: false, dropView: null as FlowResult | null, dropAnim: 0, colorMode: "basin" as ColorMode, labels: true, districts: null as any,
+  shown: 60, selected: null as Selected | null, dropMode: false, dropView: null as FlowResult | null, dropAnim: 0, dropLL: null as L.LatLng | null,
+  colorMode: "basin" as ColorMode, labels: true, adminGeo: {} as Record<string, any>, pn: { districts: {}, provinces: {} } as PlaceNames,
 };
+
+// ------------------------------------------------------------------ language
+function initialLang(): Lang {
+  try { const q = new URLSearchParams(location.search).get("lang"); if (q === "ne" || q === "en") return q; const v = localStorage.getItem("lang"); if (v === "ne" || v === "en") return v; } catch { /* storage blocked */ }
+  return navigator.language?.startsWith("ne") ? "ne" : "en";
+}
+let LANG: Lang = initialLang();
+let CTX: Ctx = makeCtx(LANG, S.byId, S.pn);
+const T = (k: string, p?: Record<string, string | number>) => t(LANG, k, p);
+const rn = (id: string, fb: string) => CTX.rname(id, fb);
+const KM = (v: number | null | undefined) => kmStr(v, LANG);
+const NUM = (v: number | string) => digits(String(v), LANG);
+const placeName = (p: { m: string; t: string | null; d: string; p: string } | null | undefined) => fmtPlace(p, CTX);
+
+function applyStatic() {
+  document.documentElement.lang = LANG; document.body.classList.toggle("lang-ne", LANG === "ne");
+  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(el => { el.textContent = T(el.dataset.i18n!); });
+  document.querySelectorAll<HTMLInputElement>("[data-i18n-ph]").forEach(el => { el.placeholder = T(el.dataset.i18nPh!); });
+  document.querySelectorAll<HTMLElement>("[data-i18n-title]").forEach(el => { el.title = T(el.dataset.i18nTitle!); });
+  $("langEn").classList.toggle("on", LANG === "en"); $("langNe").classList.toggle("on", LANG === "ne");
+  document.title = LANG === "ne" ? "नेपाल नदी एटलस · Nepal River Atlas" : "Nepal River Atlas · नेपालका नदीनाला";
+}
 
 // ------------------------------------------------------------------ map
 const map = L.map("map", { zoomControl: true, preferCanvas: true, minZoom: 6 }).setView([28.35, 84.2], 7);
@@ -46,23 +70,28 @@ L.control.scale({ imperial: false }).addTo(map);
 
 // ------------------------------------------------------------------ helpers
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const debounce = (fn: () => void, ms: number) => { let t: number; return () => { clearTimeout(t); t = window.setTimeout(fn, ms); }; };
+const debounce = (fn: () => void, ms: number) => { let tm: number; return () => { clearTimeout(tm); tm = window.setTimeout(fn, ms); }; };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const colorOf = (id: string, m: RiverIndexEntry) =>
   S.colorMode === "class" ? CLASS_COL[m.c] ?? OTHER_COL : S.colorMode === "river" ? `hsl(${(hash(id) * 137.508) % 360},72%,${m.nm ? 40 : 52}%)` : BASIN_COL[m.b] ?? OTHER_COL;
-const nameHtml = (m: RiverIndexEntry) => `${esc(m.n)}${m.ne && m.nm ? ` <span class="ne">· ${esc(m.ne)}</span>` : ""}`;
+/** primary name in the chosen language, the other language as a secondary label */
+const nameHtml = (m: RiverIndexEntry) => {
+  const main = rn(m.id, m.n), other = !m.nm ? "" : LANG === "ne" ? (m.ne ? m.n : "") : (m.ne ?? "");
+  return `${esc(main)}${other && other !== main ? ` <span class="${LANG === "ne" ? "" : "ne"} alt">· ${esc(other)}</span>` : ""}`;
+};
 const link = (id: string | undefined, txt: string) => (id ? `<a data-id="${id}">${esc(txt)}</a>` : esc(txt));
 const latlngs = (c: [number, number][]) => c.map(p => [p[1], p[0]] as L.LatLngTuple);
+const districtName = (d: string) => (LANG === "ne" ? S.pn.districts[d] ?? d : d);
 
 function styleFor(id: string): L.PathOptions {
   const m = S.byId.get(id)!;
   let col = colorOf(id, m), w = WEIGHT[Math.min(6, m.o)] ?? 1, op = m.nm ? 0.9 : 0.55;
   if (S.anyFilter && !S.filterSet.has(id)) op = 0.07;
-  const sel = S.selected;
-  if (sel) {
-    if (id === sel.id) op = 0;
-    else if (sel.up.has(id)) { col = "#0a84c6"; op = 0.95; w = Math.max(w, 1.8); }
-    else if (sel.all.has(id)) { col = "#5aa9dc"; op = 0.9; w = Math.max(w, 1.3); }
+  const sv = S.selected;
+  if (sv) {
+    if (id === sv.id) op = 0;
+    else if (sv.up.has(id)) { col = "#0a84c6"; op = 0.95; w = Math.max(w, 1.8); }
+    else if (sv.all.has(id)) { col = "#5aa9dc"; op = 0.9; w = Math.max(w, 1.3); }
     else op = Math.min(op, 0.15);
   }
   return { color: col, weight: w, opacity: op, lineCap: "round", lineJoin: "round" };
@@ -73,7 +102,9 @@ const restyle = () => { S.layers.forEach((ly, id) => ly.setStyle(styleFor(id)));
 async function load() {
   const [meta, idx] = await Promise.all([fetch(DATA + "meta.json").then(r => r.json()), fetch(DATA + "index.json").then(r => r.json())]) as [SiteMeta, RiverIndexEntry[]];
   S.meta = meta; S.idx = idx;
+  try { S.pn = await fetch(DATA + "places_ne.json").then(r => r.json()); } catch { /* optional */ }
   for (const m of idx) { S.byId.set(m.id, m); if (m.pa) (S.children.get(m.pa) ?? S.children.set(m.pa, []).get(m.pa)!).push(m.id); }
+  CTX = makeCtx(LANG, S.byId, S.pn);
   buildFilters(); applyFilters();
   let done = 0;
   for (const s of meta.shards) {
@@ -85,12 +116,12 @@ async function load() {
       ly.on("click", e => { if (S.dropMode) return; L.DomEvent.stop(e); void select(f.id); });
       ly.on("mouseover", () => { if (S.selected?.id !== f.id) ly.setStyle({ weight: (WEIGHT[Math.min(6, f.o)] ?? 1) + 2.5, opacity: 1 }); });
       ly.on("mouseout", () => ly.setStyle(styleFor(f.id)));
-      ly.bindTooltip(() => f.n, { sticky: true, className: "rlabel" });
+      ly.bindTooltip(() => rn(f.id, f.n), { sticky: true, className: "rlabel" });
       S.layers.set(f.id, ly);
     }
     refreshVisibility();
     $("loadBar").style.width = (100 * ++done / meta.shards.length) + "%";
-    $("loadTxt").textContent = `Loading rivers… ${S.layers.size.toLocaleString()} / ${meta.rivers.toLocaleString()}`;
+    $("loadTxt").textContent = `${T("loading")} ${NUM(S.layers.size.toLocaleString("en"))} / ${NUM(meta.rivers.toLocaleString("en"))}`;
   }
   $("loading").classList.add("done");
   legend(); updateLabels(); loadAdmin(); route();
@@ -103,6 +134,16 @@ const ADMIN_STYLE: Record<AdminKey, { casing?: number; color: string; weight: nu
 };
 const adminOn: Record<AdminKey, boolean> = { provinces: true, districts: true, locallevels: false };
 const ADMIN_KEYS: AdminKey[] = ["provinces", "districts", "locallevels"];
+const adminName = (k: AdminKey, name: string) => (k === "provinces" ? provStr(LANG, name, S.pn) : k === "districts" ? districtName(name) : name);
+function buildAdminLabels(k: AdminKey) {
+  const g = S.adminGeo[k]; if (!g) return;
+  adminLbl[k].clearLayers();
+  for (const f of g.features) {
+    const name = f.properties[ADMIN_STYLE[k].prop]; if (!name) continue;
+    const c = f.__c ?? (f.__c = L.geoJSON(f).getBounds().getCenter());
+    adminLbl[k].addLayer(L.marker(c, { interactive: false, keyboard: false, icon: L.divIcon({ className: ADMIN_STYLE[k].label, html: esc(adminName(k, name)), iconSize: [0, 0] }) }));
+  }
+}
 function loadAdmin() {
   for (const k of ADMIN_KEYS) {
     const st = ADMIN_STYLE[k];
@@ -110,12 +151,7 @@ function loadAdmin() {
       const opt = { interactive: false, pane: "admin", renderer: L.canvas({ pane: "admin", padding: 0.3 }) };
       if (st.casing) admin[k].addLayer(L.geoJSON(g, { ...opt, style: { color: "#ffffff", weight: st.casing, fill: false, opacity: 0.9 } } as L.GeoJSONOptions));
       admin[k].addLayer(L.geoJSON(g, { ...opt, style: { color: st.color, weight: st.weight, dashArray: st.dash, fill: false, opacity: 0.95 } } as L.GeoJSONOptions));
-      for (const f of g.features) {
-        const name = f.properties[st.prop]; if (!name) continue;
-        const c = L.geoJSON(f).getBounds().getCenter();
-        adminLbl[k].addLayer(L.marker(c, { interactive: false, keyboard: false, icon: L.divIcon({ className: st.label, html: esc(name), iconSize: [0, 0] }) }));
-      }
-      if (k === "districts") S.districts = g;
+      S.adminGeo[k] = g; buildAdminLabels(k);
       syncAdmin();
     }).catch(() => {});
   }
@@ -135,17 +171,16 @@ for (const [id, k] of [["bProv", "provinces"], ["bDist", "districts"], ["bLoc", 
 
 // ------------------------------------------------------------------ detail by zoom (declutters the national view)
 const TIER: Record<string, number> = { "Principal river": 5, "Major river": 4, "Medium river": 3, "Minor river": 2, "Rivulet": 1, "Unnamed stream": 0 };
-const TIER_NAME = ["every stream", "all named streams", "minor rivers and up", "medium rivers and up", "major rivers and up", "principal rivers only"];
 const minTier = (z: number) => (z <= 7 ? 5 : z === 8 ? 4 : z === 9 ? 3 : z === 10 ? 2 : z === 11 ? 1 : 0);
 const shownSet = new Set<string>();
 function shouldShow(id: string): boolean {
   const m = S.byId.get(id)!;
-  const sel = S.selected;
+  const sv = S.selected;
   if (S.dropView) return false; // water-drop view draws its own route
-  if (sel) { // focus mode: this river + whatever the user chose to show
-    if (id === sel.id) return true;
-    if (sel.showTribs && (sel.depth === "all" ? sel.all : sel.up).has(id) && (sel.showUnnamed || m.nm)) return true;
-    return sel.showOthers && (TIER[m.c] ?? 0) >= minTier(map.getZoom());
+  if (sv) { // focus mode: this river + whatever the user chose to show
+    if (id === sv.id) return true;
+    if (sv.showTribs && (sv.depth === "all" ? sv.all : sv.up).has(id) && (sv.showUnnamed || m.nm)) return true;
+    return sv.showOthers && (TIER[m.c] ?? 0) >= minTier(map.getZoom());
   }
   if ($<HTMLInputElement>("showAll").checked) return true;
   if (S.anyFilter) return S.filterSet.has(id);
@@ -163,13 +198,19 @@ $("showAll").onchange = refreshVisibility;
 // ------------------------------------------------------------------ filters + list
 const sel = (id: string) => $<HTMLSelectElement>(id);
 const uniq = (a: (string | null)[]) => [...new Set(a.filter((x): x is string => !!x))].sort((x, y) => x.localeCompare(y));
-const fillSel = (el: HTMLSelectElement, vals: string[]) => vals.forEach(v => el.add(new Option(v, v)));
+/** (re)fill a filter select; values stay English keys, labels follow the language */
+function fillSel(el: HTMLSelectElement, vals: string[], label: (v: string) => string) {
+  const cur = el.value;
+  while (el.options.length > 1) el.remove(1);
+  vals.forEach(v => el.add(new Option(label(v), v)));
+  el.value = vals.includes(cur) ? cur : "";
+}
 function buildFilters() {
-  fillSel(sel("fBasin"), S.meta.shards.map(s => s.basin).sort());
-  fillSel(sel("fClass"), S.meta.classes.filter(c => c !== "Unnamed stream"));
-  fillSel(sel("fProv"), uniq(S.idx.flatMap(m => m.p)));
-  fillSel(sel("fDist"), uniq(S.idx.flatMap(m => m.d)));
-  fillSel(sel("fZone"), uniq(S.idx.map(m => m.z)));
+  fillSel(sel("fBasin"), S.meta.shards.map(s => s.basin).sort(), v => basinStr(LANG, v));
+  fillSel(sel("fClass"), S.meta.classes.filter(c => c !== "Unnamed stream"), v => tv(LANG, v));
+  fillSel(sel("fProv"), uniq(S.idx.flatMap(m => m.p)), v => provStr(LANG, v, S.pn));
+  fillSel(sel("fDist"), uniq(S.idx.flatMap(m => m.d)), districtName);
+  fillSel(sel("fZone"), uniq(S.idx.map(m => m.z)), v => tv(LANG, v));
 }
 const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g, "");
 const hay = new Map<string, string>();
@@ -184,13 +225,16 @@ function applyFilters() {
     if (f.dist && !m.d.includes(f.dist)) return false;
     if (f.zone && m.z !== f.zone) return false;
     if (words.length) {
-      let h = hay.get(m.id); if (!h) hay.set(m.id, h = norm([m.n, m.en, m.ne, m.al.join(" "), m.pn, m.d.join(" "), m.mu.join(" "), m.t].join(" ")));
+      let h = hay.get(m.id); if (!h) hay.set(m.id, h = norm([m.n, m.en, m.ne, m.al.join(" "), m.pn, m.d.join(" "), m.d.map(d => S.pn.districts[d] ?? "").join(" "), m.mu.join(" "), m.t].join(" ")));
       if (!words.every(w => h!.includes(w))) return false;
     }
     return true;
   });
   const sort = sel("fSort").value;
-  res.sort(sort === "name" ? (a, b) => a.n.localeCompare(b.n) : sort === "order" ? (a, b) => b.o - a.o || b.l - a.l : (a, b) => b.l - a.l);
+  const own = new Map<string, number>(); // name matches first, then matches through parent / district / palika
+  if (words.length) for (const m of res) { const h = norm([m.n, m.en, m.ne, m.al.join(" ")].join(" ")); own.set(m.id, words.every(w => h.includes(w)) ? 0 : 1); }
+  const by = sort === "name" ? (a: RiverIndexEntry, b: RiverIndexEntry) => rn(a.id, a.n).localeCompare(rn(b.id, b.n)) : sort === "order" ? (a: RiverIndexEntry, b: RiverIndexEntry) => b.o - a.o || b.l - a.l : (a: RiverIndexEntry, b: RiverIndexEntry) => b.l - a.l;
+  res.sort((a, b) => (own.get(a.id) ?? 0) - (own.get(b.id) ?? 0) || by(a, b));
   S.anyFilter = !!(words.length || f.basin || f.cls || f.prov || f.dist || f.zone);
   S.filterSet = new Set(res.map(m => m.id)); S.list = res; S.shown = 60;
   renderList();
@@ -198,12 +242,12 @@ function applyFilters() {
 }
 function renderList() {
   const ul = $("results"); ul.innerHTML = "";
-  $("resCount").textContent = `${S.list.length.toLocaleString()} ${S.list.length === 1 ? "river" : "rivers"}`;
+  $("resCount").textContent = T(S.list.length === 1 ? "n.river" : "n.rivers", { n: NUM(S.list.length.toLocaleString("en")) });
   for (const m of S.list.slice(0, S.shown)) {
     const li = document.createElement("li");
     li.innerHTML = `<i class="sw" style="background:${colorOf(m.id, m)}"></i><div><div class="r-name">${nameHtml(m)}</div>
-      <div class="r-sub">${esc(m.c)} · ${kmText(m.l)} · ${esc(m.b)}${m.pn ? " · → " + esc(m.pn) : ""}</div>
-      <div class="r-sub">${esc(m.d.slice(0, 3).join(", "))}${m.d.length > 3 ? " +" + (m.d.length - 3) : ""}</div></div>`;
+      <div class="r-sub">${esc(tv(LANG, m.c))} · ${KM(m.l)} · ${esc(basinStr(LANG, m.b))}${m.pn && m.pa ? " · → " + esc(rn(m.pa, m.pn)) : ""}</div>
+      <div class="r-sub">${esc(m.d.slice(0, 3).map(districtName).join(", "))}${m.d.length > 3 ? " +" + NUM(m.d.length - 3) : ""}</div></div>`;
     li.onclick = () => void select(m.id);
     ul.appendChild(li);
   }
@@ -211,7 +255,7 @@ function renderList() {
 }
 for (const id of ["q", "fBasin", "fClass", "fProv", "fDist", "fZone", "fSort", "fUnnamed"]) $(id).addEventListener(id === "q" ? "input" : "change", debounce(applyFilters, 120));
 sel("fDist").addEventListener("change", () => {
-  const d = sel("fDist").value, ft = d && S.districts?.features.find((x: any) => x.properties.district === d);
+  const d = sel("fDist").value, ft = d && S.adminGeo.districts?.features.find((x: any) => x.properties.district === d);
   if (ft) map.fitBounds(L.geoJSON(ft).getBounds());
 });
 $("btnMore").onclick = () => { S.shown += 100; renderList(); };
@@ -235,6 +279,7 @@ function clearSelection() {
   history.replaceState(null, "", location.pathname); restyle(); updateLabels();
 }
 const bearing = (a: number[], b: number[]) => Math.atan2(b[1] - a[1], (b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180)) * 180 / Math.PI;
+const mouthShort = (d: RiverDetail) => d.mouth.how === "border" ? T("tip.exit") : d.mouth.how === "sink" ? T("tip.end") : T("tip.reaches", { name: rn(d.mouth.into!.id, d.mouth.into!.name) });
 
 function drawSelected(d: RiverDetail, fit = true) {
   selGroup.clearLayers();
@@ -250,30 +295,29 @@ function drawSelected(d: RiverDetail, fit = true) {
     if (acc >= next) { next += step; add(L.marker([b[1], b[0]], { interactive: false, icon: L.divIcon({ className: "", iconSize: [14, 14], iconAnchor: [7, 7], html: `<div class="arrow-ic" style="transform:rotate(${-bearing(a, b)}deg)">➤</div>` }) })); }
   }
   const pin = (p: [number, number], cls: string, z: number) => L.marker([p[1], p[0]], { zIndexOffset: z, icon: L.divIcon({ className: "", html: `<div class="pin ${cls}"></div>`, iconSize: cls === "conf" ? [11, 11] : [18, 18] }) });
-  add(pin(d.src.ll, "src", 800).bindTooltip("Origin" + (d.src.el != null ? " · " + d.src.el + " m" : ""), { direction: "top" }));
+  add(pin(d.src.ll, "src", 800).bindTooltip(T("tip.origin") + (d.src.el != null ? " · " + mStr(d.src.el, LANG) : ""), { direction: "top" }));
   add(pin(d.mouth.ll, "mouth", 800).bindTooltip(mouthShort(d), { direction: "top" }));
-  for (const t of S.selected?.showTribs ? d.tribs : []) {
-    const f = S.feats.get(t.id); if (!f) continue;
-    add(pin(f.c[f.c.length - 1], "conf", 500).bindTooltip(`${t.name} joins · km ${t.km}`).on("click", () => void select(t.id)));
+  if (d.headwater) add(pin(d.headwater.ll, "src", 700).bindTooltip(farthestText(d, CTX) ?? "", { direction: "top" }));
+  for (const tb of S.selected?.showTribs ? d.tribs : []) {
+    const f = S.feats.get(tb.id); if (!f) continue;
+    add(pin(f.c[f.c.length - 1], "conf", 500).bindTooltip(T("tip.joins", { name: rn(tb.id, tb.name), km: NUM(tb.km) })).on("click", () => void select(tb.id)));
   }
   lblGroup.clearLayers();
   const mid = d.path[d.path.length >> 1];
-  L.marker([mid[1], mid[0]], { interactive: false, opacity: 0 }).bindTooltip(d.name, { permanent: true, direction: "center", className: "rlabel sel" }).addTo(lblGroup);
-  if (S.selected?.showTribs) for (const t of [...d.tribs].filter(t => t.named).sort((a, b) => b.len - a.len).slice(0, 14)) {
-    const f = S.feats.get(t.id); if (!f) continue;
+  L.marker([mid[1], mid[0]], { interactive: false, opacity: 0 }).bindTooltip(rn(d.id, d.name), { permanent: true, direction: "center", className: "rlabel sel" }).addTo(lblGroup);
+  if (S.selected?.showTribs) for (const tb of [...d.tribs].filter(x => x.named).sort((a, b) => b.len - a.len).slice(0, 14)) {
+    const f = S.feats.get(tb.id); if (!f) continue;
     const p = f.c[f.c.length >> 1];
-    L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(t.name, { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup);
+    L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(rn(tb.id, tb.name), { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup);
   }
   for (const seg of S.selected?.showDown === false ? [] : routeSegments(d)) {
     const ll2 = latlngs(seg.pts);
     add(L.polyline(ll2, { color: "#fff", weight: 8, opacity: 0.95, renderer: canvas, interactive: false }));
-    const line = L.polyline(ll2, { color: "#f08c00", weight: 4, opacity: 1, renderer: canvas }).on("click", e => { L.DomEvent.stop(e); void select(seg.id); });
-    add(line);
-    if (seg.named) { const p = seg.pts[seg.pts.length >> 1]; L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(seg.name, { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup); }
+    add(L.polyline(ll2, { color: "#f08c00", weight: 4, opacity: 1, renderer: canvas }).on("click", e => { L.DomEvent.stop(e); void select(seg.id); }));
+    if (seg.named) { const p = seg.pts[seg.pts.length >> 1]; L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(rn(seg.id, seg.name), { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup); }
   }
   if (fit) fitJourney(d);
 }
-/** each downstream river, cut so that it starts where the journey joins it (km along that river) */
 function routeSegments(d: RiverDetail) { return routeSegmentsLib(d, id => S.feats.get(id), id => S.byId.get(id)?.l); }
 /** frame the river and its whole route onward (the downstream rivers' lines) */
 function fitJourney(d: RiverDetail) {
@@ -281,60 +325,75 @@ function fitJourney(d: RiverDetail) {
   for (const seg of routeSegments(d)) pts.push(...latlngs(seg.pts));
   map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 13, paddingTopLeft: innerWidth > 820 ? [380, 0] : [0, 0] });
 }
-const mouthShort = (d: RiverDetail) => d.mouth.how === "joins" ? `Joins ${d.mouth.into!.name}` : d.mouth.how === "becomes" ? `Meets partners → ${d.mouth.into!.name}` : d.mouth.how === "border" ? "Exits Nepal" : "Mapped course ends";
 
 function renderDetail(d: RiverDetail) {
   const nTrib = (S.children.get(d.id) ?? []).length, nAll = descendants(d.id).size, m = d.mouth;
-  let summary = `<p><b>Origin.</b> ${esc(d.named ? d.name : "This stream")} rises at ${dms(d.src.ll)}${d.src.el != null ? ` (about ${d.src.el.toLocaleString("en")} m above sea level)` : ""}${d.src.at ? ` in <b>${esc(fmtPlace(d.src.at))}</b>` : ""}${d.zone ? `, an area of ${esc(d.zone)} character` : ""}.</p>`;
+  const name = d.named ? rn(d.id, d.name) : T("sum.thisstream");
+  const P: string[] = [];
+  // origin: confluence or spring
+  const formed = d.formedBy.map(f => link(f.id, rn(f.id, f.name)));
+  P.push(d.fromOutside
+    ? T("sum.enters", { name: esc(name), ll: dms(d.src.ll, LANG), el: esc(elText(d.src.el, LANG)), place: esc(inPlace(d.src.at, CTX)) })
+    : formed.length && d.named
+    ? T("sum.formed", { name: esc(name), place: esc(atPre(d.src.at, CTX)), a: joinAnd(formed, LANG) })
+    : T("sum.origin", { name: esc(name), ll: dms(d.src.ll, LANG), el: esc(elText(d.src.el, LANG)), place: esc(inPlace(d.src.at, CTX)), zone: d.zone ? esc(T("sum.zone", { z: tv(LANG, d.zone) })) : "" }));
+  if (d.headwater) P.push(T("sum.far", { ll: dms(d.headwater.ll, LANG) + esc(elText(d.headwater.el, LANG)), place: esc(inPlace(d.headwater.at, CTX)), via: d.headwater.via.map(v => link(v.id, rn(v.id, v.name))).join(" → "), len: KM(d.headwater.len) }));
+  if (d.sections.length > 1) P.push(T("sum.names", { r: d.sections.map(s => `${esc(s.name)} (${NUM(s.from)}-${NUM(s.to)} ${T("unit.km")})`).join(", ") }));
   if (d.admin.length > 1) {
     const names = d.admin.map(p => p.alt ? `${p.m}/${p.alt.m}` : p.m);
-    summary += `<p><b>Course.</b> It flows ${kmText(d.len)} through ${d.admin.length} local ${d.admin.length === 1 ? "level" : "levels"} — ${esc(names.slice(0, 6).join(" → "))}${names.length > 6 ? " → …" : ""} — across ${d.districts.length} ${d.districts.length === 1 ? "district" : "districts"} (${esc(d.districts.join(", "))}).</p>`;
+    P.push(T("sum.course", { km: KM(d.len), n: NUM(d.admin.length), list: esc(names.slice(0, 6).join(" → ") + (names.length > 6 ? " → …" : "")), d: NUM(d.districts.length), dl: esc(d.districts.map(districtName).join(", ")) }));
   }
-  if (m.how === "joins") summary += `<p><b>Exit.</b> After ${kmText(d.len)} it <b>flows into ${link(m.into!.id, m.into!.name)}</b>${m.at ? ` at ${esc(fmtPlace(m.at))}` : ""} (km ${m.at_km} of ${esc(m.into!.name)}).</p>`;
-  else if (m.how === "becomes") summary += `<p><b>Confluence.</b> At ${m.at ? esc(fmtPlace(m.at)) : "its mouth"} it meets ${m.partners?.length ? m.partners.map(x => link(x.id, x.name)).join(" and ") + " and continues as one channel. " : "the main course. "}<b>From this point it is called ${link(m.into!.id, m.into!.name)}.</b></p>`;
-  else if (m.how === "border") summary += `<p><b>Exit.</b> It leaves Nepal across the international border${m.at ? " near " + esc(fmtPlace(m.at)) : ""}.</p>`;
-  else summary += `<p><b>End.</b> The mapped course ends${m.at ? " near " + esc(fmtPlace(m.at)) : ""}; the continuation is not mapped in OpenStreetMap (it may sink into the Terai plain, feed a canal, or be missing).</p>`;
+  const into = m.into ? link(m.into.id, rn(m.into.id, m.into.name)) : "";
+  if (m.how === "joins") P.push(T("sum.exit.joins", { km: KM(d.len), into, at: esc(atPlace(m.at, CTX)), k: NUM(m.at_km ?? 0) }));
+  else if (m.how === "becomes") P.push(T("sum.exit.becomes", { at: esc(m.at ? cap(atPre(m.at, CTX)) : T("sum.atmouth")), partners: m.partners?.length ? joinAnd(m.partners.map(x => link(x.id, rn(x.id, x.name))), LANG) + T("sum.and") : "", name: into }));
+  else if (m.how === "border") P.push(T("sum.exit.border", { at: esc(atPlace(m.at, CTX)) }));
+  else P.push(T("sum.exit.sink", { at: esc(atPlace(m.at, CTX)) }));
 
-  const chain = `<span class="t">${esc(d.name)}</span>` + routeOnward(d).map(x => ` <span class="arrow">→</span> ${link(x.id, x.name)}`).join("") +
-    (m.how === "border" || (d.down.length && S.byId.get(d.down[d.down.length - 1].id)?.k === 0) ? ` <span class="arrow">→</span> <span class="end">leaves Nepal</span>` : "");
+  const route = routeOnward(d);
+  const chain = `<span class="t">${esc(rn(d.id, d.name))}</span>` + route.map(x => ` <span class="arrow">→</span> ${link(x.id, rn(x.id, x.name))}`).join("") +
+    (m.how === "border" || (d.down.length && S.byId.get(d.down[d.down.length - 1].id)?.k === 0) ? ` <span class="arrow">→</span> <span class="end">${esc(T("leaves"))}</span>` : "");
 
-  const steps = storySteps(d);
+  const steps = storySteps(d, CTX);
   const tl = steps.map(s => {
-    const cls = s.kind === "origin" ? "src" : s.kind === "mouth" ? "mouth" : s.kind === "area" ? "adm" : "trib";
-    const txt = s.kind === "tributary" && s.refId ? esc(s.text).replace(/^(.*?) joins/, (_, n) => `${link(s.refId, n.replace(/&gt;/g, ">"))} joins`) : esc(s.text);
-    return `<li class="${cls}"><span class="km">km ${s.km.toFixed(1)}</span>${s.kind === "tributary" ? "← " : ""}<span class="${s.kind === "area" || s.kind === "origin" || s.kind === "mouth" ? "t" : ""}">${txt}</span></li>`;
+    const cls = s.kind === "origin" ? "src" : s.kind === "mouth" ? "mouth" : s.kind === "area" ? "adm" : s.kind === "names" ? "adm" : "trib";
+    let txt = esc(s.text);
+    if (s.refId) { const nmx = esc(rn(s.refId, "")); if (nmx && txt.includes(nmx)) txt = txt.replace(nmx, link(s.refId, rn(s.refId, ""))); }
+    return `<li class="${cls}"><span class="km">${esc(T("unit.km"))} ${NUM(s.km.toFixed(1))}</span>${s.kind === "tributary" ? "← " : ""}<span class="${s.kind === "tributary" ? "" : "t"}">${txt}</span></li>`;
   }).join("");
-  const hidden = d.tribs.length - d.tribs.filter(t => t.named || t.len >= 3).length;
+  const hidden = d.tribs.length - d.tribs.filter(x => x.named || x.len >= 3).length;
 
-  const tribRows = d.tribs.map(t => `<tr><td>${t.km.toFixed(1)}</td><td>${link(t.id, t.name)}</td><td>${kmText(t.len)}</td><td>${esc(t.at?.m ?? "")}</td></tr>`).join("");
-  const unnamed = d.named ? "" : `<div class="note"><b>This stream has no name in OpenStreetMap.</b> If you know it, enter it and add the copied line to <code>data/name_overrides.json</code>; the next build propagates it up- and downstream.
-    <div class="namebox"><input id="nmEn" placeholder="English (e.g. Pidhi Khola)"><input id="nmNe" class="ne" placeholder="नेपाली"></div><div class="namebox"><button class="btn" id="nmCopy">Copy override line</button></div></div>`;
-  const stat = (v: string, l: string) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  const tribRows = d.tribs.map(x => `<tr><td>${NUM(x.km.toFixed(1))}</td><td>${link(x.id, rn(x.id, x.name))}</td><td>${KM(x.len)}</td><td>${esc(x.at?.m ?? "")}</td></tr>`).join("");
+  const secRows = d.sections.length > 1 ? `<div class="sec"><h3>${esc(T("h.names"))}</h3><div class="r-sub">${d.sections.map(s => `${esc(s.name)} <b>${NUM(s.from)}-${NUM(s.to)} ${esc(T("unit.km"))}</b>`).join(" · ")}</div></div>` : "";
+  const unnamed = d.named ? "" : `<div class="note">${esc(T("note.unnamed"))}
+    <div class="namebox"><input id="nmEn" placeholder="${esc(T("ph.en"))}"><input id="nmNe" class="ne" placeholder="${esc(T("ph.ne"))}"></div><div class="namebox"><button class="btn" id="nmCopy">${esc(T("btn.copyov"))}</button></div></div>`;
+  const stat = (v: string, l: string) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
 
   const dv = $("detailView");
   dv.innerHTML = `
-    <div class="d-head"><button class="back" id="btnBack">← all rivers</button><h2>${esc(d.name)}</h2>
-      ${d.ne && d.named ? `<div class="ne">${esc(d.ne)}</div>` : ""}${d.alts.length ? `<div class="r-sub">also: ${esc(d.alts.join(" · "))}</div>` : ""}
-      <div class="badges"><span class="badge b1">${esc(d.cls)}</span>${d.type ? `<span class="badge">${esc(d.type)}</span>` : ""}<span class="badge">${esc(d.basin)} basin</span>${d.nameSrc === "geonames" ? '<span class="badge" title="Name taken from the GeoNames gazetteer and matched to this stream by location – verify locally">name: GeoNames (approx.)</span>' : ""}
-      <span class="badge">Strahler order ${d.order}</span>${d.intermittent ? '<span class="badge">seasonal</span>' : ""}${d.zone ? `<span class="badge">${esc(d.zone)}</span>` : ""}</div></div>
-    <div class="stats">${stat(kmText(d.len), "main course")}${stat(kmText(d.total_len), "all mapped channels")}${stat(String(nAll), `tributaries upstream (${nTrib} direct)`)}
-      ${stat(d.src.el != null ? d.src.el.toLocaleString("en") + " m" : "–", "origin elevation")}${stat(m.el != null ? m.el.toLocaleString("en") + " m" : "–", "mouth elevation")}${stat(d.slope != null ? d.slope + " m/km" : "–", "average gradient")}</div>
-    <div class="actions"><button class="btn primary" id="btnKml">KML ⬇</button><button class="btn" id="btnKmlTree" ${nAll ? "" : "disabled"}>KML + all tributaries ⬇</button>
-      <button class="btn" id="btnGj">GeoJSON ⬇</button><button class="btn" id="btnLink">Copy link</button><button class="btn" id="btnFit">Zoom to full journey</button>
-</div>
-    <div class="opts"><b>Show on map</b>
-      <label><input type="checkbox" id="oTribs" checked> Tributaries</label>
-      <select id="oDepth"><option value="all">all upstream (${nAll})</option><option value="direct">direct only (${nTrib})</option></select>
-      <label><input type="checkbox" id="oUnnamed" checked> unnamed streams</label>
-      <label><input type="checkbox" id="oDown" checked> Route onward</label>
-      <label><input type="checkbox" id="oOthers"> other rivers (faint)</label></div>
-    ${unnamed}<div class="summary">${summary}</div>
-    <div class="sec"><h3>Route onward</h3><div class="chain">${chain}</div></div>
-    <div class="sec"><h3>Journey: origin → exit</h3><ol class="tl">${tl}</ol>${hidden ? `<div class="r-sub" style="margin-left:26px">+ ${hidden} short unnamed side streams (see table)</div>` : ""}</div>
-    <div class="sec"><h3>Tributaries (${d.tribs.length})</h3>${d.tribs.length ? `<table class="tribs"><tr><th>km</th><th>Tributary</th><th>Length</th><th>Joins in</th></tr>${tribRows}</table>` : '<p class="r-sub">No tributaries are mapped directly onto the main course.</p>'}</div>
-    <div class="sec"><h3>Local levels touched (${d.municipalities.length})</h3><div class="r-sub">${esc(d.municipalities.map(x => `${x.m} (${x.d})`).join(" · "))}</div></div>
-    <div class="note">Geometry and names © OpenStreetMap contributors. Flow direction follows the mapped line direction; elevations from the Copernicus 30 m DEM. Stream order is computed on the <i>mapped</i> network, so rivers with unmapped headwaters can look lower-order than they are.</div>`;
-  $("listView").hidden = true; dv.hidden = false; $("panel").scrollTop = 0;
+    <div class="d-head"><button class="back" id="btnBack">${esc(T("back"))}</button><h2>${esc(rn(d.id, d.name))}</h2>
+      ${d.named && (LANG === "ne" ? (d.ne ? d.en : "") : d.ne) ? `<div class="r-sub ${LANG === "ne" ? "" : "ne"}">${esc(LANG === "ne" ? d.en : d.ne)}</div>` : ""}${d.alts.length ? `<div class="r-sub">${esc(T("also"))}: ${esc(d.alts.join(" · "))}</div>` : ""}
+      <div class="badges"><span class="badge b1">${esc(tv(LANG, d.cls))}</span>${d.type ? `<span class="badge">${esc(d.type)}</span>` : ""}<span class="badge">${esc(basinLabel(LANG, d.basin))}</span>${d.nameSrc === "geonames" ? `<span class="badge" title="${esc(T("name.geonames.tip"))}">${esc(T("name.geonames"))}</span>` : ""}
+      <span class="badge">${esc(T("order", { n: NUM(d.order) }))}</span>${d.intermittent ? `<span class="badge">${esc(T("seasonal"))}</span>` : ""}${d.zone ? `<span class="badge">${esc(tv(LANG, d.zone))}</span>` : ""}</div></div>
+    <div class="stats">${stat(KM(d.len), T("s.main"))}${stat(KM(d.total_len), T("s.total"))}${stat(NUM(nAll), T("s.tribs", { d: NUM(nTrib) }))}
+      ${stat(mStr(d.src.el, LANG), T("s.elsrc"))}${stat(mStr(m.el, LANG), T("s.elmouth"))}${stat(d.slope != null ? `${NUM(d.slope)} ${T("unit.mkm")}` : "n/a", T("s.slope"))}
+      ${d.headwater ? stat(KM(d.headwater.len), T("s.far")) : ""}</div>
+    <div class="actions"><button class="btn primary" id="btnKml">${esc(T("btn.kml"))}</button><button class="btn" id="btnKmlTree" ${nAll ? "" : "disabled"}>${esc(T("btn.kmltree"))}</button>
+      <button class="btn" id="btnGj">${esc(T("btn.gj"))}</button><button class="btn" id="btnLink">${esc(T("btn.link"))}</button><button class="btn" id="btnFit">${esc(T("btn.fit"))}</button></div>
+    <div class="opts"><b>${esc(T("opt.title"))}</b>
+      <label><input type="checkbox" id="oTribs" ${S.selected?.showTribs ? "checked" : ""}> ${esc(T("opt.tribs"))}</label>
+      <select id="oDepth"><option value="all">${esc(T("opt.all", { n: NUM(nAll) }))}</option><option value="direct">${esc(T("opt.direct", { n: NUM(nTrib) }))}</option></select>
+      <label><input type="checkbox" id="oUnnamed" ${S.selected?.showUnnamed ? "checked" : ""}> ${esc(T("opt.unnamed"))}</label>
+      <label><input type="checkbox" id="oDown" ${S.selected?.showDown ? "checked" : ""}> ${esc(T("opt.down"))}</label>
+      <label><input type="checkbox" id="oOthers" ${S.selected?.showOthers ? "checked" : ""}> ${esc(T("opt.others"))}</label></div>
+    ${unnamed}<div class="summary">${P.map(x => `<p>${x}</p>`).join("")}</div>
+    <div class="sec"><h3>${esc(T("h.route"))}</h3><div class="chain">${chain}</div></div>
+    <div class="sec"><h3>${esc(T("h.journey"))}</h3><ol class="tl">${tl}</ol>${hidden ? `<div class="r-sub" style="margin-left:26px">${esc(T("short.unnamed", { n: NUM(hidden) }))}</div>` : ""}</div>
+    ${secRows}
+    <div class="sec"><h3>${esc(T("h.tribs", { n: NUM(d.tribs.length) }))}</h3>${d.tribs.length ? `<table class="tribs"><tr><th>${esc(T("th.km"))}</th><th>${esc(T("th.trib"))}</th><th>${esc(T("th.len"))}</th><th>${esc(T("th.in"))}</th></tr>${tribRows}</table>` : `<p class="r-sub">${esc(T("no.tribs"))}</p>`}</div>
+    <div class="sec"><h3>${esc(T("h.local", { n: NUM(d.municipalities.length) }))}</h3><div class="r-sub">${esc(d.municipalities.map(x => `${x.m} (${districtName(x.d)})`).join(" · "))}</div></div>
+    <div class="note">${esc(T("note.data"))}</div>`;
+  if (S.selected) sel("oDepth").value = S.selected.depth;
+  $("listView").hidden = true; dv.hidden = false;
   dv.querySelectorAll<HTMLElement>("a[data-id]").forEach(a => a.onclick = () => void select(a.dataset.id!));
   $("btnBack").onclick = clearSelection;
   $("btnFit").onclick = () => fitJourney(d);
@@ -344,7 +403,7 @@ function renderDetail(d: RiverDetail) {
   opt("oDown", (v, sv) => { sv.showDown = v; });
   opt("oOthers", (v, sv) => { sv.showOthers = v; });
   sel("oDepth").onchange = e => { if (S.selected) { S.selected.depth = (e.target as HTMLSelectElement).value as "all" | "direct"; restyle(); } };
-  $("btnLink").onclick = () => { void navigator.clipboard?.writeText(location.href.split("#")[0] + "#/river/" + d.id); $("btnLink").textContent = "Copied ✓"; };
+  $("btnLink").onclick = () => { void navigator.clipboard?.writeText(location.href.split("#")[0] + "#/river/" + d.id); $("btnLink").textContent = T("btn.copied"); };
   $("btnKml").onclick = () => download(d.id + ".kml", riverKml(d), "application/vnd.google-earth.kml+xml");
   $("btnKmlTree").onclick = () => {
     const tree = [...descendants(d.id)].map(i => { const f = S.feats.get(i); return f && { ...f, meta: S.byId.get(i) as never }; }).filter((x): x is NonNullable<typeof x> => !!x);
@@ -354,9 +413,10 @@ function renderDetail(d: RiverDetail) {
   const copy = document.getElementById("nmCopy");
   if (copy) copy.onclick = () => {
     const o = { [d.osm[0]]: { en: $<HTMLInputElement>("nmEn").value.trim() || undefined, ne: $<HTMLInputElement>("nmNe").value.trim() || undefined } };
-    void navigator.clipboard?.writeText(JSON.stringify(o).slice(1, -1) + ","); copy.textContent = "Copied ✓";
+    void navigator.clipboard?.writeText(JSON.stringify(o).slice(1, -1) + ","); copy.textContent = T("btn.copied");
   };
 }
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 function download(name: string, text: string, mime: string) {
   const a = document.createElement("a");
@@ -372,7 +432,7 @@ $("btnCsvSet").onclick = () => { if (S.list.length) download(`nepal-rivers-${S.l
 
 // ------------------------------------------------------------------ labels + legend
 function updateLabels() {
-  if (S.selected) return;
+  if (S.selected || S.dropView) return;
   lblGroup.clearLayers();
   if (!S.labels || !S.layers.size) return;
   const z = map.getZoom(), b = map.getBounds(), minOrd = z >= 11 ? 1 : z >= 10 ? 2 : z >= 9 ? 3 : z >= 8 ? 4 : 5;
@@ -383,30 +443,30 @@ function updateLabels() {
     const p = f.c[f.c.length >> 1]; if (b.contains([p[1], p[0]])) cand.push([m, f]);
   }
   cand.sort((a, c) => c[0].l - a[0].l);
-  for (const [m, f] of cand.slice(0, z >= 10 ? 70 : z >= 8 ? 40 : 12)) { const p = f.c[f.c.length >> 1]; L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(m.n, { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup); }
+  for (const [m, f] of cand.slice(0, z >= 10 ? 70 : z >= 8 ? 40 : 12)) { const p = f.c[f.c.length >> 1]; L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(rn(m.id, m.n), { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup); }
 }
 map.on("moveend", debounce(updateLabels, 200));
 map.on("zoomend", () => { syncAdmin(); refreshVisibility(); });
 $<HTMLInputElement>("lblToggle").onchange = e => { S.labels = (e.target as HTMLInputElement).checked; updateLabels(); };
 sel("colorMode").onchange = e => { S.colorMode = (e.target as HTMLSelectElement).value as ColorMode; restyle(); renderList(); };
 function legend() {
+  if (!S.meta) return;
   const sv = S.selected, z = map.getZoom();
   const row = (k: string, c: string, kind: string, val: string, cls = "") => `<button class="lg ${cls}" data-kind="${kind}" data-val="${esc(val)}"><i style="display:inline-block;width:14px;height:4px;margin-right:6px;border-radius:2px;background:${c}"></i>${esc(k)}</button>`;
   const fb = sel("fBasin").value, fc = sel("fClass").value;
   let rows = "";
   if (sv) {
-    rows = row("selected river", "#e85d04", "none", "") + row("tributaries", "#0a84c6", "opt:oTribs", "", sv.showTribs ? "" : "off") +
-      row("route onward", "#f08c00", "opt:oDown", "", sv.showDown ? "" : "off") + row("other rivers (faint)", "#b9c4cc", "opt:oOthers", "", sv.showOthers ? "" : "off");
+    rows = row(T("lg.selected"), "#e85d04", "none", "") + row(T("lg.tribs"), "#0a84c6", "opt:oTribs", "", sv.showTribs ? "" : "off") +
+      row(T("lg.route"), "#f08c00", "opt:oDown", "", sv.showDown ? "" : "off") + row(T("lg.others"), "#b9c4cc", "opt:oOthers", "", sv.showOthers ? "" : "off");
   } else if (S.colorMode === "basin") {
-    rows = Object.entries(BASIN_COL).map(([k, c]) => row(k, c, "basin", k, fb === k ? "on" : fb ? "dim" : "")).join("");
+    rows = Object.entries(BASIN_COL).map(([k, c]) => row(basinStr(LANG, k), c, "basin", k, fb === k ? "on" : fb ? "dim" : "")).join("");
   } else if (S.colorMode === "class") {
-    rows = Object.entries(CLASS_COL).filter(([k]) => k !== "Unnamed stream").map(([k, c]) => row(k, c, "class", k, fc === k ? "on" : fc ? "dim" : "")).join("");
-  } else rows = "<div>Each river has its own colour</div>";
-  const hint = S.dropView ? "Water-drop view. Click <b>💧 Drop water</b> again to try another spot."
-    : sv ? "Only this river and what you chose to show. Click empty map or “all rivers” to return."
-    : $<HTMLInputElement>("showAll").checked || S.anyFilter ? "Showing all matching streams. <b>Click a legend entry to filter.</b>"
-    : `Zoom ${z}: ${TIER_NAME[minTier(z)]}. <b>Zoom in for smaller streams; click a legend entry to filter.</b>`;
-  $("legend").innerHTML = rows + `<div class="hint">${hint}</div>`;
+    rows = Object.entries(CLASS_COL).filter(([k]) => k !== "Unnamed stream").map(([k, c]) => row(tv(LANG, k), c, "class", k, fc === k ? "on" : fc ? "dim" : "")).join("");
+  } else rows = `<div>${esc(T("each.colour"))}</div>`;
+  const hint = S.dropView ? T("lg.hint.drop") : sv ? T("lg.hint.sel")
+    : $<HTMLInputElement>("showAll").checked || S.anyFilter ? T("lg.hint.filter")
+    : T("lg.hint.zoom", { z: NUM(z), tier: T("tier." + minTier(z)) });
+  $("legend").innerHTML = rows + `<div class="hint">${esc(hint)}</div>`;
 }
 $("legend").addEventListener("click", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(".lg"); if (!b) return;
@@ -420,50 +480,61 @@ $("legend").addEventListener("click", e => {
 });
 map.on("click", e => { if (S.dropMode) { void runDrop(e.latlng); return; } if (S.selected || S.dropView) clearSelection(); });
 $("btnMenu").onclick = () => $("panel").classList.toggle("open");
-// ------------------------------------------------------------------ 💧 drop water: where does rain on this spot go?
+
+// ------------------------------------------------------------------ drop water: where does rain on this spot go?
 function toast(msg: string, ms = 2500) {
   document.querySelector(".toast")?.remove();
-  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; $("map").parentElement!.appendChild(t);
-  if (ms) setTimeout(() => t.remove(), ms);
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; $("map").parentElement!.appendChild(el);
+  if (ms) setTimeout(() => el.remove(), ms);
 }
 function stopDrop() { S.dropAnim++; }
 $("btnDrop").onclick = () => {
   S.dropMode = !S.dropMode;
   $("btnDrop").classList.toggle("on", S.dropMode); $("map").classList.toggle("drop-mode", S.dropMode);
-  if (S.dropMode) toast("Click anywhere on the map to drop water there"); else document.querySelector(".toast")?.remove();
+  if (S.dropMode) toast(T("toast.click")); else document.querySelector(".toast")?.remove();
 };
 async function runDrop(ll: L.LatLng) {
-  stopDrop(); toast("Following the water downhill…", 0);
+  stopDrop(); S.dropLL = ll; toast(T("toast.follow"), 0);
   let r: FlowResult;
   try {
-    const res = await fetch(`api/flow?lat=${ll.lat.toFixed(5)}&lon=${ll.lng.toFixed(5)}`);
+    const res = await fetch(`api/flow?lat=${ll.lat.toFixed(5)}&lon=${ll.lng.toFixed(5)}&lang=${LANG}`);
     r = (await res.json()) as FlowResult;
-  } catch { toast("The water simulation needs the atlas server (npm run serve).", 5000); return; }
+  } catch { toast(T("toast.server"), 5000); return; }
   document.querySelector(".toast")?.remove();
   S.selected = null; S.dropView = r; history.replaceState(null, "", location.pathname);
   selGroup.clearLayers(); lblGroup.clearLayers(); restyle();
+  drawDrop(r, ll, true);
+  renderDrop(r);
+}
+function drawDrop(r: FlowResult, ll: L.LatLng, animate: boolean) {
+  selGroup.clearLayers(); lblGroup.clearLayers();
   const add = (l: L.Layer) => selGroup.addLayer(l);
   const dropIcon = L.divIcon({ className: "", html: '<div class="drop-ic"></div>', iconSize: [18, 18], iconAnchor: [9, 14] });
-  add(L.marker(ll, { icon: dropIcon, zIndexOffset: 900 }).bindTooltip("Drop point" + (r.drop.el != null ? ` · ${r.drop.el} m` : ""), { direction: "top" }));
-  if (r.ok && r.entry) {
-    const ov = latlngs(r.overland), rt = latlngs(r.route);
-    add(L.polyline(ov, { color: "#fff", weight: 7, opacity: 0.95, renderer: canvas, interactive: false }));
-    add(L.polyline(ov, { color: "#1e90ff", weight: 3.5, dashArray: "1 7", lineCap: "round", renderer: canvas, interactive: false }));
-    add(L.polyline(rt, { color: "#fff", weight: 9, opacity: 0.95, renderer: canvas, interactive: false }));
-    add(L.polyline(rt, { color: "#f08c00", weight: 5, opacity: 1, renderer: canvas, interactive: false }));
-    add(L.marker([r.entry.ll[1], r.entry.ll[0]], { icon: L.divIcon({ className: "", html: '<div class="pin conf" style="width:14px;height:14px"></div>', iconSize: [14, 14] }) }).bindTooltip(`Reaches ${r.entry.river.name}`, { direction: "top" }));
-    const end = r.route[r.route.length - 1];
-    add(L.marker([end[1], end[0]], { icon: L.divIcon({ className: "", html: '<div class="pin mouth"></div>', iconSize: [18, 18] }) }).bindTooltip(r.exit === "border" ? "Leaves Nepal" : "End of mapped course", { direction: "top" }));
-    r.segments.forEach(sg => {
-      const f = S.feats.get(sg.id); if (!f || !sg.named) return;
-      const p = f.c[f.c.length >> 1];
-      L.marker([p[1], p[0]], { interactive: false, opacity: 0 }).bindTooltip(sg.name, { permanent: true, direction: "center", className: "rlabel" }).addTo(lblGroup);
-    });
-    const pad: L.FitBoundsOptions = { paddingTopLeft: innerWidth > 820 ? [380, 0] : [0, 0] };
-    map.fitBounds(L.latLngBounds(ov).pad(0.6), { ...pad, maxZoom: 15, animate: true });
-    animateDrop(r, () => map.fitBounds(L.latLngBounds([...ov, ...rt]).pad(0.12), { ...pad, maxZoom: 13, animate: true, duration: 1.5 }));
-  } else map.panTo(ll);
-  renderDrop(r);
+  add(L.marker(ll, { icon: dropIcon, zIndexOffset: 900 }).bindTooltip(T("tip.dropPoint") + (r.drop.el != null ? ` · ${mStr(r.drop.el, LANG)}` : ""), { direction: "top" }));
+  if (!(r.ok && r.entry)) { map.panTo(ll); return; }
+  const ov = latlngs(r.overland), rt = latlngs(r.route);
+  add(L.polyline(ov, { color: "#fff", weight: 7, opacity: 0.95, renderer: canvas, interactive: false }));
+  add(L.polyline(ov, { color: "#1e90ff", weight: 3.5, dashArray: "1 7", lineCap: "round", renderer: canvas, interactive: false }));
+  add(L.polyline(rt, { color: "#fff", weight: 9, opacity: 0.95, renderer: canvas, interactive: false }));
+  add(L.polyline(rt, { color: "#f08c00", weight: 5, opacity: 1, renderer: canvas, interactive: false }));
+  add(L.marker([r.entry.ll[1], r.entry.ll[0]], { icon: L.divIcon({ className: "", html: '<div class="pin conf" style="width:14px;height:14px"></div>', iconSize: [14, 14] }) }).bindTooltip(T("tip.reaches", { name: rn(r.entry.river.id, r.entry.river.name) }), { direction: "top" }));
+  const end = r.route[r.route.length - 1];
+  add(L.marker([end[1], end[0]], { icon: L.divIcon({ className: "", html: '<div class="pin mouth"></div>', iconSize: [18, 18] }) }).bindTooltip(r.exit === "border" ? T("tip.exit") : T("tip.end"), { direction: "top" }));
+  labelRoute(r);
+  const pad: L.FitBoundsOptions = { paddingTopLeft: innerWidth > 820 ? [380, 0] : [0, 0] };
+  const all = () => map.fitBounds(L.latLngBounds([...ov, ...rt]).pad(0.12), { ...pad, maxZoom: 13, animate: true, duration: 1.5 });
+  if (animate) { map.fitBounds(L.latLngBounds(ov).pad(0.6), { ...pad, maxZoom: 15, animate: true }); animateDrop(r, all); } else all();
+}
+/** name of every river the water passes through, placed along its own stretch of the route */
+function labelRoute(r: FlowResult) {
+  const n = r.segments.length; if (!n) return;
+  // split the route polyline by each segment's length so the label sits on that river's part
+  let cursor = 0; const pts = r.route, total = r.segments.reduce((a, s) => a + s.km, 0) || 1;
+  r.segments.forEach(sg => {
+    const share = Math.max(1, Math.round(pts.length * (sg.km / total)));
+    const mid = pts[Math.min(pts.length - 1, cursor + (share >> 1))]; cursor += share;
+    L.marker([mid[1], mid[0]], { interactive: false, opacity: 0 }).bindTooltip(rn(sg.id, sg.name), { permanent: true, direction: "center", className: "rlabel route" }).addTo(lblGroup);
+  });
 }
 function animateDrop(r: FlowResult, onRiver: () => void) {
   const toLL = (a: [number, number][]) => a.map(p => [p[1], p[0]] as L.LatLngTuple);
@@ -479,29 +550,29 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
     const pts = phases[k].pts, cum = lens[k], total = cum[cum.length - 1] || 1;
     const f = Math.min(1, local / phases[k].dur) * total;
     let i = 1; while (i < cum.length - 1 && cum[i] < f) i++;
-    const t = (f - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
-    m.setLatLng([pts[i - 1][0] + t * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + t * (pts[i][1] - pts[i - 1][1])]);
+    const tt = (f - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+    m.setLatLng([pts[i - 1][0] + tt * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + tt * (pts[i][1] - pts[i - 1][1])]);
     if (el < phases[0].dur + phases[1].dur) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
 function renderDrop(r: FlowResult) {
   const dv = $("detailView");
-  const stat = (v: string, l: string) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
-  const riverNames = r.segments.map(sg => link(sg.id, sg.name)).join(" <span class=\"arrow\">→</span> ");
-  dv.innerHTML = `<div class="d-head drop-view"><button class="back" id="btnBack">← all rivers</button><h2>💧 Where does this water go?</h2>
-      <div class="r-sub">${esc(dms(r.drop.ll))}${r.drop.at ? " · " + esc(fmtPlace(r.drop.at)) : ""}</div></div>
-    ${r.ok ? `<div class="stats">${stat(kmText(r.overlandKm), "overland to first stream")}${stat(kmText(r.totalKm), "total journey")}${stat(String(r.segments.length), r.segments.length === 1 ? "river followed" : "rivers followed")}
-      ${stat(r.drop.el != null ? r.drop.el.toLocaleString("en") + " m" : "–", "drop elevation")}${stat(r.entry!.el != null ? r.entry!.el.toLocaleString("en") + " m" : "–", "elevation at river")}${stat(r.exit === "border" ? "India" : "–", "leaves Nepal into")}</div>
-      <div class="actions"><button class="btn primary" id="btnDropKml">KML ⬇</button><button class="btn" id="btnDropAgain">Drop another</button><button class="btn" id="btnDropOpen">Open ${esc(r.entry!.river.name)}</button></div>
-      <div class="sec"><h3>The route</h3><div class="chain">${riverNames}${r.exit === "border" ? ' <span class="arrow">→</span> <span class="end">leaves Nepal</span>' : ""}</div></div>
-      <div class="sec"><h3>Step by step</h3><ol class="steps">${r.steps.map((t, i) => `<li class="${i === r.steps.length - 1 ? "end" : ""}">${esc(t)}</li>`).join("")}</ol></div>
-      <div class="note">The overland path follows the steepest slope of a 30 m terrain model (Terrarium / SRTM) until it comes within 70 m of a mapped stream; real flow can differ on terraces, roads and fields. The river part follows the mapped network.</div>`
-    : `<div class="note"><b>${esc(r.message ?? "Could not trace the water from here.")}</b><br>Try another spot, closer to a hillside or valley inside Nepal.</div><div class="actions"><button class="btn primary" id="btnDropAgain">Drop another</button></div>`}`;
+  const stat = (v: string, l: string) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
+  const riverNames = r.segments.map(sg => link(sg.id, rn(sg.id, sg.name))).join(' <span class="arrow">→</span> ');
+  dv.innerHTML = `<div class="d-head drop-view"><button class="back" id="btnBack">${esc(T("back"))}</button><h2>${esc(T("drop.title"))}</h2>
+      <div class="r-sub">${esc(dms(r.drop.ll, LANG))}${r.drop.at ? " · " + esc(placeName(r.drop.at)) : ""}</div></div>
+    ${r.ok ? `<div class="stats">${stat(KM(r.overlandKm), T("drop.overland"))}${stat(KM(r.totalKm), T("drop.total"))}${stat(NUM(r.segments.length), T(r.segments.length === 1 ? "drop.river" : "drop.rivers"))}
+      ${stat(mStr(r.drop.el, LANG), T("drop.el"))}${stat(mStr(r.entry!.el, LANG), T("drop.elriver"))}${stat(r.exit === "border" ? T("drop.india") : "n/a", T("drop.into"))}</div>
+      <div class="actions"><button class="btn primary" id="btnDropKml">${esc(T("btn.kml"))}</button><button class="btn" id="btnDropAgain">${esc(T("drop.another"))}</button><button class="btn" id="btnDropOpen">${esc(T("drop.open", { name: rn(r.entry!.river.id, r.entry!.river.name) }))}</button></div>
+      <div class="sec"><h3>${esc(T("drop.route"))}</h3><div class="chain">${riverNames}${r.exit === "border" ? ` <span class="arrow">→</span> <span class="end">${esc(T("leaves"))}</span>` : ""}</div></div>
+      <div class="sec"><h3>${esc(T("drop.steps"))}</h3><ol class="steps">${r.steps.map((s, i) => `<li class="${i === r.steps.length - 1 ? "end" : ""}">${esc(s)}</li>`).join("")}</ol></div>
+      <div class="note">${esc(T("drop.note"))}</div>`
+    : `<div class="note"><b>${esc(r.message ?? "")}</b><br>${esc(T("drop.fail"))}</div><div class="actions"><button class="btn primary" id="btnDropAgain">${esc(T("drop.another"))}</button></div>`}`;
   $("listView").hidden = true; dv.hidden = false; $("panel").scrollTop = 0; legend();
   dv.querySelectorAll<HTMLElement>("a[data-id]").forEach(a => a.onclick = () => void select(a.dataset.id!));
   $("btnBack").onclick = clearSelection;
-  $("btnDropAgain").onclick = () => { if (!S.dropMode) $("btnDrop").click(); toast("Click the map to drop water again"); };
+  $("btnDropAgain").onclick = () => { if (!S.dropMode) $("btnDrop").click(); toast(T("toast.again")); };
   if (r.ok) {
     $("btnDropKml").onclick = () => download("raindrop-journey.kml", dropKml(r), "application/vnd.google-earth.kml+xml");
     $("btnDropOpen").onclick = () => void select(r.entry!.river.id);
@@ -509,7 +580,33 @@ function renderDrop(r: FlowResult) {
   if (innerWidth <= 820) $("panel").classList.add("open");
 }
 
+// ------------------------------------------------------------------ language toggle
+function setLang(l: Lang) {
+  if (l === LANG) return;
+  LANG = l;
+  try { localStorage.setItem("lang", l); } catch { /* storage blocked */ }
+  CTX = makeCtx(LANG, S.byId, S.pn);
+  applyStatic();
+  if (!S.meta) return;
+  buildFilters(); applyFilters();
+  for (const k of ADMIN_KEYS) buildAdminLabels(k);
+  syncAdmin(); legend();
+  if (S.selected) { renderDetail(S.selected.d); drawSelected(S.selected.d, false); }
+  else if (S.dropView && S.dropLL) void runDropSilent(S.dropLL);
+  else updateLabels();
+}
+/** re-request the current drop in the new language without replaying the animation */
+async function runDropSilent(ll: L.LatLng) {
+  try {
+    const r = (await (await fetch(`api/flow?lat=${ll.lat.toFixed(5)}&lon=${ll.lng.toFixed(5)}&lang=${LANG}`)).json()) as FlowResult;
+    S.dropView = r; drawDrop(r, ll, false); renderDrop(r);
+  } catch { /* keep the old view */ }
+}
+$("langEn").onclick = () => setLang("en");
+$("langNe").onclick = () => setLang("ne");
+
 function route() { const m = location.hash.match(/#\/river\/(.+)$/); if (m) void select(m[1]); }
 window.addEventListener("hashchange", route);
-load().catch(e => { $("loadTxt").textContent = "Could not load data: " + (e as Error).message + " – start the server with `npm run serve`."; });
-(window as unknown as { __atlas: unknown }).__atlas = { map, S };
+applyStatic();
+load().catch(e => { $("loadTxt").textContent = "Could not load data: " + (e as Error).message + ". Start the server with `npm run serve`."; });
+(window as unknown as { __atlas: unknown }).__atlas = { map, S, setLang };
