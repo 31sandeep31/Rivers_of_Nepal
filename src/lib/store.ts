@@ -1,5 +1,7 @@
 /** Read-only access to the built dataset in site/data (used by the API server and CLI). */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { bucketOf } from "./bucket.ts";
 import { join } from "node:path";
 import type { LineFeature, Place, RiverDetail, RiverIndexEntry, SiteMeta } from "./types.ts";
 import { RegionIndex, toRegions, type LonLat } from "./geo.ts";
@@ -21,9 +23,9 @@ export class Store {
   dir: string;
   constructor(dir: string) {
     this.dir = dir;
-    this.meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
-    this.index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
-    try { this.placeNames = JSON.parse(readFileSync(join(dir, "places_ne.json"), "utf8")); } catch { /* optional */ }
+    this.meta = this.readJson("meta.json");
+    this.index = this.readJson("index.json");
+    try { this.placeNames = this.readJson("places_ne.json"); } catch { /* optional */ }
     for (const r of this.index) {
       this.byId.set(r.id, r);
       this.hay.set(r.id, norm([r.n, r.en, r.ne, r.al.join(" "), r.pn, r.d.join(" "), r.mu.join(" "), r.t].join(" ")));
@@ -31,13 +33,28 @@ export class Store {
     }
   }
 
+  /** reads a data file; the packed form (name.gz) is preferred */
+  readJson<T = any>(rel: string): T {
+    const f = join(this.dir, rel);
+    return JSON.parse(existsSync(f + ".gz") ? gunzipSync(readFileSync(f + ".gz")).toString("utf8") : readFileSync(f, "utf8"));
+  }
+
+  private bundles = new Map<string, Record<string, RiverDetail>>();
   detail(id: string): RiverDetail | null {
     if (!/^[a-z0-9-]+$/.test(id)) return null;
-    try { return JSON.parse(readFileSync(join(this.dir, "detail", id + ".json"), "utf8")); } catch { return null; }
+    const bk = bucketOf(id);
+    let b = this.bundles.get(bk);
+    if (b) { this.bundles.delete(bk); this.bundles.set(bk, b); } // keep recently used bundles
+    else {
+      try { b = this.readJson<Record<string, RiverDetail>>(`detail/${bk}.json`); } catch { return null; }
+      this.bundles.set(bk, b);
+      if (this.bundles.size > 300) this.bundles.delete(this.bundles.keys().next().value!);
+    }
+    return b[id] ?? null;
   }
 
   lines(): Map<string, LineFeature> {
-    if (!this.lineCache.size) for (const f of readdirSync(join(this.dir, "lines"))) for (const l of JSON.parse(readFileSync(join(this.dir, "lines", f), "utf8")) as LineFeature[]) this.lineCache.set(l.id, l);
+    if (!this.lineCache.size) for (const f of readdirSync(join(this.dir, "lines"))) for (const l of this.readJson<LineFeature[]>(`lines/${f.replace(/\.gz$/, "")}`)) this.lineCache.set(l.id, l);
     return this.lineCache;
   }
 
@@ -143,7 +160,7 @@ export class Store {
   private ll: RegionIndex<Place> | null = null;
   place(lon: number, lat: number): Place | null {
     if (!this.ll) {
-      const g = JSON.parse(readFileSync(join(this.dir, "admin", "locallevels.geojson"), "utf8"));
+      const g = this.readJson("admin/locallevels.geojson");
       this.ll = new RegionIndex(toRegions(g, (p: any) => ({ m: p.locallevel, t: p.type ?? null, d: p.district, p: p.province }) as Place), p => (/palika/i.test(p.t ?? "") ? 0 : 1));
     }
     const i = this.ll.find(lon, lat);

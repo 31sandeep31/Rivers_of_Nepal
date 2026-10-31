@@ -8,6 +8,19 @@ import { atPlace, atPre, basinLabel, basinStr, dms, elText, farthestText, fmtPla
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const DATA = "data/";
+/** data files are shipped gzip-packed; decompress in the browser (falls back to a plain .json if present) */
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(DATA + path + ".gz");
+  if (res.ok && res.body && typeof DecompressionStream !== "undefined") return (await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).json()) as T;
+  return (await fetch(DATA + path).then(r => r.json())) as T;
+}
+const bundleCache = new Map<string, Record<string, RiverDetail>>();
+async function loadDetail(id: string): Promise<RiverDetail> {
+  const bk = id.slice(-2);
+  let b = bundleCache.get(bk);
+  if (!b) { b = await getJson<Record<string, RiverDetail>>(`detail/${bk}.json`); bundleCache.set(bk, b); }
+  return b[id];
+}
 const BASIN_COL: Record<string, string> = {
   "Koshi": "#e4572e", "Gandaki (Narayani)": "#1f77b4", "Karnali": "#7b2cbf", "Mahakali": "#d99a00", "Mechi": "#12a8a3",
   "Kankai": "#e0457b", "Kamala": "#09945f", "Bagmati": "#3a60e8", "West Rapti": "#f07b17", "Babai": "#8c5e9b",
@@ -100,7 +113,7 @@ const restyle = () => { S.layers.forEach((ly, id) => ly.setStyle(styleFor(id)));
 
 // ------------------------------------------------------------------ loading
 async function load() {
-  const [meta, idx] = await Promise.all([fetch(DATA + "meta.json").then(r => r.json()), fetch(DATA + "index.json").then(r => r.json())]) as [SiteMeta, RiverIndexEntry[]];
+  const [meta, idx] = await Promise.all([fetch(DATA + "meta.json").then(r => r.json()), getJson<RiverIndexEntry[]>("index.json")]) as [SiteMeta, RiverIndexEntry[]];
   S.meta = meta; S.idx = idx;
   try { S.pn = await fetch(DATA + "places_ne.json").then(r => r.json()); } catch { /* optional */ }
   for (const m of idx) { S.byId.set(m.id, m); if (m.pa) (S.children.get(m.pa) ?? S.children.set(m.pa, []).get(m.pa)!).push(m.id); }
@@ -108,7 +121,7 @@ async function load() {
   buildFilters(); applyFilters();
   let done = 0;
   for (const s of meta.shards) {
-    const feats = (await fetch(DATA + "lines/" + s.file).then(r => r.json())) as LineFeature[];
+    const feats = (await getJson<LineFeature[]>("lines/" + s.file));
     for (const f of feats) {
       S.feats.set(f.id, f);
       const ll = f.br?.length ? [latlngs(f.c), ...f.br.map(latlngs)] : latlngs(f.c);
@@ -147,7 +160,7 @@ function buildAdminLabels(k: AdminKey) {
 function loadAdmin() {
   for (const k of ADMIN_KEYS) {
     const st = ADMIN_STYLE[k];
-    fetch(DATA + "admin/" + k + ".geojson").then(r => r.json()).then(g => {
+    getJson<any>("admin/" + k + ".geojson").then(g => {
       const opt = { interactive: false, pane: "admin", renderer: L.canvas({ pane: "admin", padding: 0.3 }) };
       if (st.casing) admin[k].addLayer(L.geoJSON(g, { ...opt, style: { color: "#ffffff", weight: st.casing, fill: false, opacity: 0.9 } } as L.GeoJSONOptions));
       admin[k].addLayer(L.geoJSON(g, { ...opt, style: { color: st.color, weight: st.weight, dashArray: st.dash, fill: false, opacity: 0.95 } } as L.GeoJSONOptions));
@@ -266,7 +279,7 @@ function descendants(id: string, acc = new Set<string>()) { for (const c of S.ch
 
 async function select(id: string) {
   if (!S.byId.has(id)) return;
-  const d = (await fetch(DATA + "detail/" + id + ".json").then(r => r.json())) as RiverDetail;
+  const d = await loadDetail(id);
   S.dropView = null; stopDrop();
   S.selected = { id, d, up: new Set(S.children.get(id) ?? []), all: descendants(id), down: new Set(d.down.map(x => x.id)), showTribs: true, depth: "all", showUnnamed: true, showDown: true, showOthers: false };
   history.replaceState(null, "", "#/river/" + id);

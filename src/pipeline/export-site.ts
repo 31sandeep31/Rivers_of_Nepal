@@ -3,8 +3,10 @@
  * and write the data used by the web atlas, the API server and the CLI:
  *   site/data/index.json | detail/<id>.json | lines/<basin>.json | admin/*.geojson | meta.json
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { bucketOf } from "../lib/bucket.ts";
 import { join } from "node:path";
 import { DATA, OUT, WORK } from "./paths.ts";
 import { RegionIndex, cumulative, interpolate, pairs, round, simplify, toRegions } from "../lib/geo.ts";
@@ -152,7 +154,10 @@ mkdirSync(join(OUT, "admin"), { recursive: true });
 
 const index: RiverIndexEntry[] = [];
 const shards = new Map<string, LineFeature[]>();
+/** data files are gzip-packed (about 6x smaller): the site, the server and the Vercel function all read the .gz form */
+const writeGz = (p: string, o: unknown) => writeFileSync(p + ".gz", gzipSync(Buffer.from(JSON.stringify(o)), { level: 9 }));
 const write = (p: string, o: unknown) => writeFileSync(p, JSON.stringify(o));
+const buckets = new Map<string, Record<string, RiverDetail>>();
 
 for (const r of rivers) {
   if (dropped.has(r.idx)) continue;
@@ -212,7 +217,7 @@ for (const r of rivers) {
     mouth, drop, slope: drop !== null && km > 0.2 ? round(drop / km, 1) : null,
     path: pairs(c), branches: r.branches.map(b => pairs(b)), admin, tribs, down, districts, provinces, municipalities: munis, osm: r.osm.slice(0, 50), fromOutside: r.fromOutside, sections: r.sections.filter(x => x.from < km).map(x => ({ ...x, to: Math.min(x.to, round(km, 1)) })), formedBy, headwater,
   };
-  write(join(OUT, "detail", id + ".json"), detail);
+  const bk = bucketOf(id); (buckets.get(bk) ?? buckets.set(bk, {}).get(bk)!)[id] = detail;
 
   let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
   for (let i = 0; i < n; i += 2) { minX = Math.min(minX, c[i]); maxX = Math.max(maxX, c[i]); minY = Math.min(minY, c[i + 1]); maxY = Math.max(maxY, c[i + 1]); }
@@ -231,10 +236,11 @@ for (const r of rivers) {
 const shardList: SiteMeta["shards"] = [];
 for (const [basin, feats] of shards) {
   const file = slug(basin) + ".json";
-  write(join(OUT, "lines", file), feats);
+  writeGz(join(OUT, "lines", file), feats);
   shardList.push({ basin, file, n: feats.length, km: Math.round(index.filter(i => i.b === basin).reduce((s, i) => s + i.l, 0)) });
 }
-write(join(OUT, "index.json"), index);
+writeGz(join(OUT, "index.json"), index);
+for (const [bk, obj] of buckets) writeGz(join(OUT, "detail", bk + ".json"), obj);
 
 // Nepali names of districts (from the election boundary file) and provinces, for the EN/NP toggle
 {
@@ -255,7 +261,7 @@ write(join(OUT, "index.json"), index);
   }
   write(join(OUT, "places_ne.json"), { districts, provinces: PROV_NE });
 }
-for (const n of ["districts", "provinces", "locallevels"]) copyFileSync(join(DATA, "admin-src", n + ".geojson"), join(OUT, "admin", n + ".geojson"));
+for (const n of ["districts", "provinces", "locallevels"]) writeFileSync(join(OUT, "admin", n + ".geojson.gz"), gzipSync(readFileSync(join(DATA, "admin-src", n + ".geojson")), { level: 9 }));
 const meta: SiteMeta = {
   built: new Date().toISOString().slice(0, 10), rivers: index.length, named: index.filter(i => i.nm).length,
   total_km: Math.round(index.reduce((s, i) => s + i.l, 0)), elevation: dem.missing < rivers.length,

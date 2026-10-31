@@ -2,7 +2,6 @@
  * Consistency audit of the built dataset (site/data). Hard errors make the exit code non-zero.
  *   npm run audit
  */
-import { existsSync } from "node:fs";
 import { OUT } from "./paths.ts";
 import { Store } from "../lib/store.ts";
 import { makeCtx, storyText } from "../lib/story.ts";
@@ -20,7 +19,7 @@ const flag = (k: string, v: string) => (bad[k] ??= []).push(v);
 const ids = new Set(idx.map(r => r.id));
 ids.size !== idx.length ? err(`${idx.length - ids.size} duplicate river ids`) : ok("river ids are unique");
 for (const r of idx) {
-  if (!existsSync(`${OUT}/detail/${r.id}.json`)) flag("nodetail", r.id);
+  if (!store.detail(r.id)) flag("nodetail", r.id);
   if (!lines.has(r.id)) flag("noline", r.id);
   if (r.pa && !ids.has(r.pa)) flag("badparent", r.id);
 }
