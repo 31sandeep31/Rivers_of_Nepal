@@ -10,6 +10,7 @@ import { join } from "node:path";
 import KDBush from "kdbush";
 import { DATA, WORK } from "./paths.ts";
 import { RegionIndex, cumulative, haversine, project, toRegions } from "../lib/geo.ts";
+import { Dem } from "../lib/dem.ts";
 import type { NetRiver } from "./net-types.ts";
 
 const RAW = join(DATA, "raw", "osm_tiles");
@@ -81,6 +82,30 @@ function loadWays(): Way[] {
     }
   }
   console.log("ways in/near Nepal:", ways.length);
+  return fixDirections(ways);
+}
+
+// ---------------------------------------------------------------- direction check against the terrain model
+/**
+ * OSM waterways are meant to be drawn downstream, but some are not. A way whose end is clearly higher than its start
+ * (more than 25 m and more than 1 % of its length, beyond DEM noise) is reversed before the network is built.
+ */
+function fixDirections(ways: Way[]): Way[] {
+  const dem = new Dem(join(DATA, "cache", "terrarium"));
+  let flipped = 0, checked = 0, km = 0;
+  for (const w of ways) {
+    const n = w.c.length / 2;
+    const e0 = dem.elevAt(w.c[0], w.c[1]), e1 = dem.elevAt(w.c[2 * n - 2], w.c[2 * n - 1]);
+    if (e0 === null || e1 === null) continue;
+    checked++;
+    if (e1 - e0 >= Math.max(25, 0.01 * w.len)) {
+      const r = new Float64Array(w.c.length);
+      for (let i = 0; i < n; i++) { r[2 * i] = w.c[2 * (n - 1 - i)]; r[2 * i + 1] = w.c[2 * (n - 1 - i) + 1]; }
+      w.c = r; flipped++; km += w.len / 1000;
+    }
+  }
+  console.log(`direction check: ${checked}/${ways.length} ways have terrain data; reversed ${flipped} drawn uphill (${km.toFixed(0)} km)`);
+  if (checked < ways.length * 0.5) console.log("  (few terrain tiles cached: run npm run fetch:terrain first for the direction check)");
   return ways;
 }
 

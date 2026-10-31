@@ -8,15 +8,15 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { DATA, OUT, WORK } from "./paths.ts";
 import { RegionIndex, cumulative, interpolate, pairs, round, simplify, toRegions } from "../lib/geo.ts";
+import { Dem } from "../lib/dem.ts";
 import type { NetRiver } from "./net-types.ts";
 import type { AdminSeg, DownRef, LineFeature, Place, RiverDetail, RiverIndexEntry, SiteMeta, TribRef } from "../lib/types.ts";
 
 const t0 = Date.now();
 const rivers: NetRiver[] = JSON.parse(readFileSync(join(WORK, "network.json"), "utf8")).rivers;
-const elev: Record<string, number> = existsSync(join(WORK, "elev.json")) ? JSON.parse(readFileSync(join(WORK, "elev.json"), "utf8")) : {};
-const ekey = (lon: number, lat: number) => `${lon.toFixed(4)},${lat.toFixed(4)}`;
-const el = (lon: number, lat: number) => elev[ekey(lon, lat)] ?? null;
-console.log("rivers", rivers.length, "elevations", Object.keys(elev).length);
+const dem = new Dem(join(DATA, "cache", "terrarium"));
+const el = (lon: number, lat: number) => dem.elevAt(lon, lat);
+console.log("rivers", rivers.length);
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "river";
 
@@ -206,9 +206,9 @@ write(join(OUT, "index.json"), index);
 for (const n of ["districts", "provinces", "locallevels"]) copyFileSync(join(DATA, "admin-src", n + ".geojson"), join(OUT, "admin", n + ".geojson"));
 const meta: SiteMeta = {
   built: new Date().toISOString().slice(0, 10), rivers: index.length, named: index.filter(i => i.nm).length,
-  total_km: Math.round(index.reduce((s, i) => s + i.l, 0)), elevation: Object.keys(elev).length > 0,
+  total_km: Math.round(index.reduce((s, i) => s + i.l, 0)), elevation: dem.missing < rivers.length,
   shards: shardList.sort((a, b) => b.km - a.km), classes: [...Object.values(ORDER_CLASS), "Rivulet", "Unnamed stream"],
-  sources: ["© OpenStreetMap contributors (ODbL) – waterway geometry & names", "Survey Department, Government of Nepal – administrative boundaries (via Nepal Hydro Atlas)", "Copernicus GLO-30 via Open-Meteo – elevations"],
+  sources: ["© OpenStreetMap contributors (ODbL) – waterway geometry & names", "Survey Department, Government of Nepal – administrative boundaries (via Nepal Hydro Atlas)", "Terrarium DEM tiles (SRTM / Copernicus based, AWS open data) – elevations"],
 };
 writeFileSync(join(OUT, "meta.json"), JSON.stringify(meta, null, 1));
 console.log(`done in ${((Date.now() - t0) / 1000).toFixed(0)}s: ${meta.rivers} rivers, ${meta.named} named`);

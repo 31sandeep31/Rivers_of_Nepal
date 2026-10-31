@@ -8,3 +8,4 @@ data/cache/
 docs/*.png
 data/admin-src/*-full.geojson
 test/out*
+site/assets/

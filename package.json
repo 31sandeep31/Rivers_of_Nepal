@@ -10,15 +10,15 @@
   "scripts": {
     "fetch": "node --experimental-strip-types src/pipeline/fetch-osm.ts",
     "build:network": "node --experimental-strip-types --max-old-space-size=8192 src/pipeline/build-network.ts",
-    "build:elevation": "node --experimental-strip-types src/pipeline/elevation.ts",
     "build:site": "node --experimental-strip-types --max-old-space-size=8192 src/pipeline/export-site.ts",
     "build:web": "node build-web.mjs",
-    "build": "npm run build:network && npm run build:elevation && npm run build:site && npm run build:web",
+    "build": "npm run build:network && npm run build:site && npm run build:web",
     "serve": "node --experimental-strip-types src/server/server.ts",
     "cli": "node --experimental-strip-types src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test:smoke": "node test/smoke.mjs test/out",
-    "setup:admin": "node scripts/setup-admin.mjs"
+    "setup:admin": "node scripts/setup-admin.mjs",
+    "fetch:terrain": "node --experimental-strip-types src/pipeline/fetch-terrain.ts"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.22",
