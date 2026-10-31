@@ -1,0 +1,39 @@
+{
+  "_about": "Curated corrections for rivers whose OpenStreetMap names do not follow the standard names. A rule renames ways that carry one of the listed OSM names and lie inside the bounding box [west, south, east, north]; splitAt cuts a way at a known junction. Original OSM names are kept as aliases. Check with: npm run verify",
+  "splitAt": [
+    { "ll": [82.27941, 28.69205], "why": "Rimnaghat: Sani Bheri and Thuli Bheri meet and form the Bheri" },
+    { "ll": [81.85235, 29.61973], "why": "Galwa area: Humla Karnali and Mugu Karnali meet and form the Karnali" }
+  ],
+  "rename": [
+    {
+      "en": "Thuli Bheri", "ne": "थुली भेरी",
+      "sources": ["https://en.wikipedia.org/wiki/Thuli_Bheri_River", "https://en.wikipedia.org/wiki/Bheri_River", "https://nepalrivers.net/?p=75297"],
+      "note": "Rises at Chharka, Dolpa as Bhargung/Bharbun Khola; OSM calls its lower reach 'Bheri River'",
+      "match": [
+        { "names": ["Bharbun Khola", "Thuli Bheri", "Thuli Bheri Nadi", "Thuli Bheri River"], "bbox": [82.5, 28.9, 83.6, 29.2] },
+        { "names": ["Bheri River", "Bheri Nadi"], "bbox": [82.27, 28.69, 82.6, 29.0] }
+      ]
+    },
+    {
+      "en": "Sani Bheri", "ne": "सानी भेरी",
+      "sources": ["https://en.wikipedia.org/wiki/Sani_Bheri_River", "https://en.wikipedia.org/wiki/Bheri_River"],
+      "note": "Rises on the southern slopes of the Dhaulagiri range (Dhorpatan); OSM chain: Sen Khola, Gaur Gad, Pelma Khola, Sano Bheri Nadi, Bhan Khola, then Dharapani Khola down to Rimnaghat",
+      "match": [
+        { "names": ["Sen Khola", "Gaur Gad", "Pelma Khola", "Sano Bheri Nadi", "Sano Bheri", "Sani Bheri", "Bhan Khola"], "bbox": [82.27, 28.62, 83.15, 28.85] },
+        { "ways": [1227155114, 302452739], "note": "both unnamed in OSM: the last stretch into Musikot, then Musikot to Rimnaghat (GeoNames calls it Dharapani Khola); the second is split at Rimnaghat" }
+      ]
+    },
+    {
+      "en": "Humla Karnali", "ne": "हुम्ला कर्णाली",
+      "sources": ["https://en.wikipedia.org/wiki/Humla_Karnali_River", "https://en.wikipedia.org/wiki/Ghaghara", "https://nepalrivers.net/?p=75297"],
+      "note": "Humla Karnali and Mugu Karnali join to form the Karnali at Galwa; OSM calls the Humla Karnali just 'Karnali' or names it in Devanagari only",
+      "match": [{ "names": ["Karnali", "Humla Karnali", "कर्णाली"], "bbox": [81.28, 29.6196, 81.87, 30.2] }]
+    },
+    {
+      "en": "Chameliya", "ne": "चमेलिया नदी",
+      "sources": ["https://en.wikipedia.org/wiki/Sharda_River"],
+      "note": "Left-bank tributary of the Mahakali; OSM spells it Chamlia / Chamaliya and names its last 13 km in Devanagari only",
+      "match": [{ "names": ["Chamlia River", "Chamaliya", "Chameliya", "चमेलिया नदी"], "bbox": [80.4, 29.6, 80.96, 29.94] }]
+    }
+  ]
+}

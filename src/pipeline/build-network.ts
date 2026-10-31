@@ -82,7 +82,53 @@ function loadWays(): Way[] {
     }
   }
   console.log("ways in/near Nepal:", ways.length);
-  return fixDirections(ways);
+  return fixDirections(applyReference(ways));
+}
+
+// ---------------------------------------------------------------- reference rules (data/reference-rules.json)
+interface RefRule { en: string; ne?: string; match: { names?: string[]; ways?: number[]; bbox?: [number, number, number, number] }[] }
+/**
+ * Curated, source-cited corrections: cut a way at a known junction (the middle of a way cannot be named twice) and give
+ * the standard name to ways whose OSM name and position match. The original OSM name stays as an alias.
+ */
+function applyReference(ways: Way[]): Way[] {
+  const f = join(DATA, "reference-rules.json");
+  if (!existsSync(f)) return ways;
+  const ref = JSON.parse(readFileSync(f, "utf8")) as { splitAt: { ll: [number, number] }[]; rename: RefRule[] };
+  // 1. split ways at the junction points
+  let cuts = 0;
+  for (const { ll } of ref.splitAt ?? []) {
+    const k = Math.cos(ll[1] * Math.PI / 180);
+    for (let wi = 0; wi < ways.length; wi++) {
+      const w = ways[wi], n = w.c.length / 2;
+      let best = -1, bd = 10; // metres: the junction must be an existing vertex
+      for (let v = 1; v < n - 1; v++) { const d = Math.hypot((w.c[2 * v] - ll[0]) * k, w.c[2 * v + 1] - ll[1]) * 111320; if (d < bd) { bd = d; best = v; } }
+      if (best < 0) continue;
+      const a = w.c.slice(0, 2 * best + 2), b = w.c.slice(2 * best);
+      const la = cumulative(a).at(-1) ?? 0, lb = cumulative(b).at(-1) ?? 0;
+      const second: Way = { ...w, osm: w.osm + 1e13, c: b, len: lb, alts: [...w.alts] };
+      w.c = a; w.len = la;
+      ways.splice(wi + 1, 0, second); wi++; cuts++;
+    }
+  }
+  ways.forEach((w, i) => { w.i = i; });
+  // 2. canonical names
+  const norm = (x: string | null) => (x ?? "").trim().toLowerCase();
+  let renamed = 0;
+  for (const rule of ref.rename ?? []) for (const m of rule.match) {
+    const names = new Set((m.names ?? []).map(norm)), ids = new Set(m.ways ?? []);
+    for (const w of ways) {
+      if (!(ids.has(w.osm) || names.has(norm(w.en)) || names.has(norm(w.ne)))) continue;
+      if (m.bbox && !ids.has(w.osm)) {
+        const n = w.c.length / 2, mx = w.c[2 * (n >> 1)], my = w.c[2 * (n >> 1) + 1];
+        if (mx < m.bbox[0] || mx > m.bbox[2] || my < m.bbox[1] || my > m.bbox[3]) continue;
+      }
+      for (const old of [w.en, w.ne]) if (old && old !== rule.en && old !== rule.ne && !w.alts.includes(old)) w.alts.push(old);
+      w.en = rule.en; w.ne = rule.ne ?? w.ne; w.key = nameKey(rule.en); w.src = "override"; renamed++;
+    }
+  }
+  console.log(`reference rules: ${cuts} ways split at junctions, ${renamed} ways given standard names`);
+  return ways;
 }
 
 // ---------------------------------------------------------------- direction check against the terrain model
@@ -339,7 +385,7 @@ function main() {
     for (const m of mem) {
       const w = W[m];
       if (w.en && w.key === cname[c]) en.set(w.en, (en.get(w.en) ?? 0) + w.len);
-      if (w.ne && w.key === cname[c]) ne.set(w.ne, (ne.get(w.ne) ?? 0) + w.len);
+      if (w.ne && (w.key === cname[c] || !w.en)) ne.set(w.ne, (ne.get(w.ne) ?? 0) + w.len);
       for (const a of w.alts) alts.set(a, (alts.get(a) ?? 0) + 1);
       if (w.key && w.key !== cname[c]) for (const n of [w.en, w.ne]) if (n) alts.set(n, (alts.get(n) ?? 0) + w.len);
     }
