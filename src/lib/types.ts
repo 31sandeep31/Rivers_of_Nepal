@@ -18,11 +18,14 @@ export interface RiverDetail {
   admin: AdminSeg[]; tribs: TribRef[]; down: DownRef[];
   districts: string[]; provinces: string[]; municipalities: { m: string; t: string | null; d: string }[];
   osm: number[];
+  sections: { name: string; from: number; to: number }[];
+  formedBy: { id: string; name: string; len: number }[];
+  headwater: { ll: [number, number]; el: number | null; at: Place | null; len: number; via: { id: string; name: string }[] } | null;
 }
 export interface RiverIndexEntry {
   id: string; n: string; en: string | null; ne: string | null; nm: boolean; c: string; o: number; k: number; l: number;
   b: string; d: string[]; p: string[]; pa: string | null; pn: string | null; z: string | null;
-  s: [number, number]; m: [number, number]; bb: [number, number, number, number]; t: string | null; nt: number; mu: string[];
+  s: [number, number]; m: [number, number]; bb: [number, number, number, number]; t: string | null; nt: number; mu: string[]; al: string[];
 }
 export interface LineFeature { id: string; n: string; o: number; nm: boolean; c: [number, number][]; br?: [number, number][][] }
 export interface SiteMeta {

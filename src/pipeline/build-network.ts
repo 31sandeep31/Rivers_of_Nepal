@@ -247,6 +247,22 @@ function main() {
     if (na && nb && na !== nb) continue; // rename point
     par[rb] = ra; cname[ra] = na ?? nb;
   }
+  // An unbranched channel whose name simply changes (Bheri -> Dharapani Khola -> Bheri) is ONE river with local names.
+  // A real confluence rename (Trishuli + Kali Gandaki -> Narayani) has other ways meeting at the node and is kept.
+  const clen = new Map<number, number>();
+  W.forEach((w, i) => { const r = find(i); clen.set(r, (clen.get(r) ?? 0) + w.len); });
+  let localRenames = 0;
+  for (const a of byL) {
+    const b = win.get(a); if (b === undefined) continue;
+    const ra = find(a), rb = find(b); if (ra === rb) continue;
+    const na = cname[ra], nb = cname[rb]; if (!na || !nb || na === nb) continue;
+    const ca = W[a].c, ref = nodeWays.get(nk(ca[ca.length - 2], ca[ca.length - 1]));
+    if (!ref || ref.length !== 4 || !((ref[0] === b && ref[1] === 0) || (ref[2] === b && ref[3] === 0))) continue; // only a and b meet here
+    const la = clen.get(ra)!, lb = clen.get(rb)!;
+    par[rb] = ra; cname[ra] = la >= lb ? na : nb; clen.set(ra, la + lb); localRenames++;
+  }
+  console.log("unbranched name changes merged into one river:", localRenames);
+
   // same-named pieces joined as 'tributary' are one river with a side branch (e.g. split-up Aadhikhola)
   for (const [a, d] of down) {
     const ra = find(a), rb = find(d.b);
@@ -288,15 +304,16 @@ function main() {
     for (const m of mem) {
       const w = W[m];
       if (w.en && w.key === cname[c]) en.set(w.en, (en.get(w.en) ?? 0) + w.len);
-      if (w.ne) ne.set(w.ne, (ne.get(w.ne) ?? 0) + w.len);
+      if (w.ne && w.key === cname[c]) ne.set(w.ne, (ne.get(w.ne) ?? 0) + w.len);
       for (const a of w.alts) alts.set(a, (alts.get(a) ?? 0) + 1);
+      if (w.key && w.key !== cname[c]) for (const n of [w.en, w.ne]) if (n) alts.set(n, (alts.get(n) ?? 0) + w.len);
     }
     const top = (m: Map<string, number>) => [...m.entries()].sort((p, q) => q[1] - p[1]).map(e => e[0]);
     const enN = top(en)[0] ?? null, neN = top(ne)[0] ?? null;
     const r: NetRiver = {
       idx: rivers.length, key: cname[c], en: enN, ne: neN, named: !!cname[c],
-      alts: top(alts).filter(a => a !== enN && a !== neN).slice(0, 6),
-      nameSrc: mem.some(m => W[m].src === "override") ? "override" : mem.some(m => W[m].src === "osm" && W[m].key === cname[c]) ? "osm" : mem.some(m => W[m].src === "geonames") ? "geonames" : null,
+      alts: top(alts).filter(a => a !== enN && a !== neN).slice(0, 10),
+      sections: [], nameSrc: mem.some(m => W[m].src === "override") ? "override" : mem.some(m => W[m].src === "osm" && W[m].key === cname[c]) ? "osm" : mem.some(m => W[m].src === "geonames") ? "geonames" : null,
       osm: mem.map(m => W[m].osm), rootOsm: W[root].osm,
       main: pts, branches: mem.filter(m => !mainSet.has(m)).map(m => Array.from(W[m].c)),
       length: 0, totalLength: mem.reduce((s, m) => s + W[m].len, 0), order: ordw[root],
@@ -305,6 +322,19 @@ function main() {
       terminal: null, borderKm: 0, rank: 0, chain: [], terminalRiver: 0, _root: root,
     };
     r.length = cumulative(pts).at(-1) ?? 0;
+    { // local names along the main course
+      const secs: { name: string; key: string; from: number; to: number }[] = [];
+      let acc = 0, lead = 0;
+      for (const wi of path) {
+        const w = W[wi], from = acc; acc += w.len / 1000;
+        const nm = w.en ?? w.ne;
+        if (nm && w.key) { const l = secs[secs.length - 1]; if (l && l.key === w.key) l.to = acc; else secs.push({ name: nm, key: w.key, from, to: acc }); }
+        else if (secs.length) secs[secs.length - 1].to = acc; else lead = acc;
+      }
+      if (secs.length) secs[0].from = 0;
+      if (new Set(secs.map(x => x.key)).size >= 2) r.sections = secs.map(x => ({ name: x.name, from: Math.round(x.from * 10) / 10, to: Math.round(x.to * 10) / 10 }));
+      void lead;
+    }
     rivers.push(r); for (const m of mem) wayRiver[m] = r.idx;
   }
 

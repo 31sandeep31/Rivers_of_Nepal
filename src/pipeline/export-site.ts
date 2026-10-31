@@ -121,6 +121,20 @@ const placeAt = (r: NetRiver, km: number): Place | null => {
   return null;
 };
 
+// ---------------------------------------------------------------- farthest source through the tributary tree
+// total length of the longest path from any headwater to the river's mouth, following tributaries as well as the main course
+interface Far { len: number; src: [number, number]; chain: number[] }
+const far = new Map<number, Far>();
+for (const r of [...rivers].sort((a, b) => b.rank - a.rank)) {
+  let best: Far = { len: r.length, src: [r.main[0], r.main[1]], chain: [r.idx] };
+  for (const ci of children.get(r.idx) ?? []) {
+    const ch = byIdx(ci), f = far.get(ci); if (!f || ch.joinOffmain > 300) continue;
+    const total = r.length - ch.joinChainage + f.len;
+    if (total > best.len) best = { len: total, src: f.src, chain: [r.idx, ...f.chain] };
+  }
+  far.set(r.idx, best);
+}
+
 // ---------------------------------------------------------------- output
 if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, "detail"), { recursive: true });
@@ -151,6 +165,14 @@ for (const r of rivers) {
     return { id: ids[ch.idx], name: disp(ch), named: ch.named, km: round(k, 2), len: round(ch.length / 1000, 2), order: ch.order, kind: ch.joinKind, at: placeAt(r, k) };
   });
 
+  const formedBy = kids.filter(ch => ch.joinChainage <= 250 && (ch.named || ch.length >= 3000)).sort((a, b) => b.length - a.length).slice(0, 4)
+    .map(ch => ({ id: ids[ch.idx], name: disp(ch), len: round(ch.length / 1000, 1) }));
+  const fr = far.get(r.idx)!;
+  const hwPlace = fr.chain.length > 1 ? placeOf(locate(fr.src[0], fr.src[1])) : null;
+  const headwater: RiverDetail["headwater"] = fr.chain.length > 1
+    ? { ll: [round(fr.src[0]), round(fr.src[1])], el: el(fr.src[0], fr.src[1]), at: hwPlace, len: round(fr.len / 1000, 1), via: fr.chain.slice(1).map(i => ({ id: ids[i], name: disp(byIdx(i)) })) }
+    : null;
+
   const mouth: RiverDetail["mouth"] = { ll: [round(mouthLL[0]), round(mouthLL[1])], el: mouthEl, at: segs.length ? placeOf(segs[segs.length - 1].g) : null, how: "sink" };
   if (r.parent !== null) {
     const pr = byIdx(r.parent);
@@ -178,7 +200,7 @@ for (const r of rivers) {
     intermittent: r.inter, len: round(km, 2), total_len: round(r.totalLength / 1000, 2), zone: originZone(srcEl),
     src: { ll: [round(src[0]), round(src[1])], el: srcEl, at: segs.length ? placeOf(segs[0].g) : null },
     mouth, drop, slope: drop !== null && km > 0.2 ? round(drop / km, 1) : null,
-    path: pairs(c), branches: r.branches.map(b => pairs(b)), admin, tribs, down, districts, provinces, municipalities: munis, osm: r.osm.slice(0, 50),
+    path: pairs(c), branches: r.branches.map(b => pairs(b)), admin, tribs, down, districts, provinces, municipalities: munis, osm: r.osm.slice(0, 50), sections: r.sections, formedBy, headwater,
   };
   write(join(OUT, "detail", id + ".json"), detail);
 
@@ -188,7 +210,7 @@ for (const r of rivers) {
     id, n: detail.name, en: r.en, ne: r.ne, nm: r.named, c: cls, o: r.order, k: r.rank, l: round(km, 1), b: detail.basin, d: districts, p: provinces,
     pa: r.parent !== null ? ids[r.parent] : null, pn: r.parent !== null ? disp(byIdx(r.parent)) : null, z: detail.zone,
     s: detail.src.ll, m: mouth.ll, bb: [round(minX, 4), round(minY, 4), round(maxX, 4), round(maxY, 4)], t: type, nt: tribs.length,
-    mu: munis.map(x => x.m).slice(0, 12),
+    mu: munis.map(x => x.m).slice(0, 12), al: r.alts,
   });
   const feat: LineFeature = { id, n: detail.name, o: r.order, nm: r.named, c: pairs(simplify(c, 0.00012)) };
   if (r.branches.length) feat.br = r.branches.map(b => pairs(simplify(b, 0.00012)));

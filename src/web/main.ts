@@ -184,7 +184,7 @@ function applyFilters() {
     if (f.dist && !m.d.includes(f.dist)) return false;
     if (f.zone && m.z !== f.zone) return false;
     if (words.length) {
-      let h = hay.get(m.id); if (!h) hay.set(m.id, h = norm([m.n, m.en, m.ne, m.pn, m.d.join(" "), m.mu.join(" "), m.t].join(" ")));
+      let h = hay.get(m.id); if (!h) hay.set(m.id, h = norm([m.n, m.en, m.ne, m.al.join(" "), m.pn, m.d.join(" "), m.mu.join(" "), m.t].join(" ")));
       if (!words.every(w => h!.includes(w))) return false;
     }
     return true;

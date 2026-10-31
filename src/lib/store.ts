@@ -23,7 +23,7 @@ export class Store {
     this.index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
     for (const r of this.index) {
       this.byId.set(r.id, r);
-      this.hay.set(r.id, norm([r.n, r.en, r.ne, r.pn, r.d.join(" "), r.mu.join(" "), r.t].join(" ")));
+      this.hay.set(r.id, norm([r.n, r.en, r.ne, r.al.join(" "), r.pn, r.d.join(" "), r.mu.join(" "), r.t].join(" ")));
       if (r.pa) (this.children.get(r.pa) ?? this.children.set(r.pa, []).get(r.pa)!).push(r.id);
     }
   }

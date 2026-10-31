@@ -6,6 +6,7 @@ export interface NetRiver {
   ne: string | null;
   named: boolean;
   alts: string[];
+  sections: { name: string; from: number; to: number }[]; // local names along the course (km), when the name changes
   nameSrc: "osm" | "override" | "geonames" | null;
   osm: number[];
   rootOsm: number;
