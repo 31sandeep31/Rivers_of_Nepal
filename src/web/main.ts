@@ -561,19 +561,34 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
   const labelHtml = (k: number, idx: number) => { if (k === 0) return pill(T("drop.overland.name"), "#1e90ff"); const j = segAt(idx); return pill(rn(r.segments[j].id, r.segments[j].name), routeCol(j)); };
   let shown = "";
   m.bindTooltip(labelHtml(0, 0), { permanent: true, direction: "right", offset: [14, -8], className: "rlabel drop-name" });
-  let reframed = false;
+  // river phase: one gentle zoom to a followable level, then the camera glides after the droplet (no sudden zoom-out)
+  const shift = innerWidth > 820 ? 190 : 0; // half the side panel, so the droplet sits in the middle of the visible map
+  const followZ = Math.min(11, map.getBoundsZoom(L.latLngBounds(phases[1].pts).pad(0.12)));
+  const centreOn = (ll: L.LatLngExpression, z: number) => map.unproject(map.project(ll, z).subtract([shift, 0]), z);
+  let reframed = false, following = true, followFrom = 0;
+  const stopFollow = () => { following = false; };
+  map.once("dragstart", stopFollow); map.getContainer().addEventListener("wheel", stopFollow, { once: true });
   const tick = (now: number) => {
     if (token !== S.dropAnim) { selGroup.removeLayer(m); return; }
     const el = now - t0, k = el < phases[0].dur ? 0 : 1, local = k === 0 ? el : el - phases[0].dur;
-    if (k === 1 && !reframed) { reframed = true; onRiver(); }
+    if (k === 1 && !reframed) {
+      reframed = true;
+      if (following) { map.setView(centreOn(phases[1].pts[0], followZ), followZ, { animate: true, duration: 1 }); followFrom = now + 1000; }
+    }
     const pts = phases[k].pts, cum = lens[k], total = cum[cum.length - 1] || 1;
     const f = Math.min(1, local / phases[k].dur) * total;
     let i = 1; while (i < cum.length - 1 && cum[i] < f) i++;
     const tt = (f - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
-    m.setLatLng([pts[i - 1][0] + tt * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + tt * (pts[i][1] - pts[i - 1][1])]);
+    const here: L.LatLngTuple = [pts[i - 1][0] + tt * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + tt * (pts[i][1] - pts[i - 1][1])];
+    m.setLatLng(here);
+    if (k === 1 && following && now >= followFrom) {
+      const cur = map.project(map.getCenter(), followZ), want = map.project(centreOn(here, followZ), followZ);
+      map.setView(map.unproject(cur.add(want.subtract(cur).multiplyBy(0.15)), followZ), followZ, { animate: false });
+    }
     const label = labelHtml(k, i - 1);
     if (label !== shown) { shown = label; m.setTooltipContent(label); }
     if (el < phases[0].dur + phases[1].dur) requestAnimationFrame(tick);
+    else onRiver(); // arrived: now show the whole journey
   };
   requestAnimationFrame(tick);
 }
