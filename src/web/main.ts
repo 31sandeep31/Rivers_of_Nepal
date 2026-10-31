@@ -37,7 +37,7 @@ interface Selected {
 const S = {
   meta: null as unknown as SiteMeta, idx: [] as RiverIndexEntry[], byId: new Map<string, RiverIndexEntry>(), children: new Map<string, string[]>(),
   layers: new Map<string, L.Polyline>(), feats: new Map<string, LineFeature>(), list: [] as RiverIndexEntry[], filterSet: new Set<string>(), anyFilter: false,
-  shown: 60, selected: null as Selected | null, dropMode: false, dropView: null as FlowResult | null, dropAnim: 0, dropLL: null as L.LatLng | null, calm: true,
+  shown: 60, selected: null as Selected | null, dropMode: false, dropView: null as FlowResult | null, dropAnim: 0, dropLL: null as L.LatLng | null, calm: true, trace: true,
   colorMode: "basin" as ColorMode, labels: true, adminGeo: {} as Record<string, any>, pn: { districts: {}, provinces: {} } as PlaceNames,
 };
 
@@ -511,11 +511,11 @@ $("btnDrop").onclick = () => {
   $("btnDrop").classList.toggle("on", S.dropMode); $("map").classList.toggle("drop-mode", S.dropMode);
   if (S.dropMode) toast(T("toast.click")); else document.querySelector(".toast")?.remove();
 };
-{
-  const opt = $("optCalm") as HTMLInputElement;
-  try { S.calm = localStorage.getItem("calm") !== "0"; } catch { /* storage blocked */ }
-  opt.checked = S.calm;
-  opt.onchange = () => { S.calm = opt.checked; try { localStorage.setItem("calm", S.calm ? "1" : "0"); } catch { /* storage blocked */ } };
+for (const key of ["calm", "trace"] as const) {
+  const opt = $(key === "calm" ? "optCalm" : "optTrace") as HTMLInputElement;
+  try { S[key] = localStorage.getItem(key) !== "0"; } catch { /* storage blocked */ }
+  opt.checked = S[key];
+  opt.onchange = () => { S[key] = opt.checked; try { localStorage.setItem(key, S[key] ? "1" : "0"); } catch { /* storage blocked */ } };
 }
 async function runDrop(ll: L.LatLng) {
   stopDrop(); S.dropLL = ll; toast(T("toast.follow"), 0);
@@ -541,8 +541,9 @@ function drawDrop(r: FlowResult, ll: L.LatLng, animate: boolean) {
   add(L.marker(ll, { icon: dropIcon, zIndexOffset: 900 }).bindTooltip(T("tip.dropPoint") + (r.drop.el != null ? ` · ${mStr(r.drop.el, LANG)}` : ""), { direction: "top" }));
   if (!(r.ok && r.entry)) { map.panTo(ll); return; }
   const ov = latlngs(r.overland), rt = latlngs(r.route);
-  const calm = animate && S.calm; // calm: nothing of the route is drawn until the droplet gets there
-  if (!calm) {
+  const calm = animate && S.calm, trace = S.trace;
+  // the whole route is drawn up front unless calm mode (drawn behind the droplet) or "Show route" off (only the droplet moves)
+  if (!animate || (!calm && trace)) {
     add(L.polyline(ov, { color: "#fff", weight: 7, opacity: 0.95, renderer: canvas, interactive: false }));
     add(L.polyline(ov, { color: "#1e90ff", weight: 3.5, dashArray: "1 7", lineCap: "round", renderer: canvas, interactive: false }));
     add(L.polyline(rt, { color: "#fff", weight: 9, opacity: 0.95, renderer: canvas, interactive: false }));
@@ -550,7 +551,7 @@ function drawDrop(r: FlowResult, ll: L.LatLng, animate: boolean) {
     add(entryPin(r)); add(mouthPin(r));
     labelRoute(r);
   }
-  if (animate) { map.fitBounds(L.latLngBounds(ov).pad(0.6), { ...fitPad(), maxZoom: 15, animate: true }); animateDrop(r, calm); } else fitWhole(r);
+  if (animate) { map.fitBounds(L.latLngBounds(ov).pad(0.6), { ...fitPad(), maxZoom: 15, animate: true }); animateDrop(r, calm, trace); } else fitWhole(r);
 }
 /** name of every river the water passes through, in that river's colour, placed on its own stretch of the route */
 function labelRoute(r: FlowResult) {
@@ -560,23 +561,24 @@ function labelRoute(r: FlowResult) {
   });
 }
 /**
- * Plays the journey. Normal mode: the whole route is already drawn, the camera follows and frames everything at the end.
- * Calm mode: the trail is drawn only behind the droplet (close zoom, slower pace) and the view stays with it.
+ * Plays the journey.
+ * Normal: the camera frames the whole route once the water reaches the river, faster pace.
+ * Calm: close zoom and a slower pace, the camera follows the droplet; the trail (if shown) grows only behind it.
+ * trace off: nothing is marked, only the droplet moves.
  */
-function animateDrop(r: FlowResult, calm: boolean) {
+function animateDrop(r: FlowResult, calm: boolean, trace: boolean) {
   const toLL = (a: [number, number][]) => a.map(p => [p[1], p[0]] as L.LatLngTuple);
-  const phases = [{ pts: toLL(r.overland), dur: 3500 }, { pts: toLL(r.route), dur: Math.min(24000, Math.max(6000, r.totalKm * 40)) }];
+  const phases = [{ pts: toLL(r.overland), dur: 3500 }, { pts: toLL(r.route), dur: Math.min(12000, Math.max(4500, r.totalKm * 30)) }];
   const lat0 = phases[1].pts[0][0], mPerPxAt = (z: number) => 156543 * Math.cos(lat0 * Math.PI / 180) / 2 ** z;
-  // zoom the camera follows at: as close as the droplet can be kept on screen (about 150 px/s; calm mode 100 px/s, up to a minute and a half)
-  let followZ: number;
+  // calm: zoom as close as the droplet can be kept on screen (about 100 px/s, up to a minute and a half)
+  let followZ = 13;
+  const hold = calm ? 1800 : 0; // the droplet waits while the camera flies from the slope to the river
   if (calm) {
     followZ = 13;
     while (followZ > 10 && r.totalKm * 1000 / (mPerPxAt(followZ) * 100) > 75) followZ--;
     phases[1].dur = Math.min(90000, Math.max(8000, r.totalKm * 1000 / (mPerPxAt(followZ) * 100) * 1000));
-  } else {
-    const mPerPx = Math.max(1, r.totalKm * 1000 / (phases[1].dur / 1000) / 150);
-    followZ = Math.round(Math.min(13, Math.max(8, Math.log2(156543 * Math.cos(lat0 * Math.PI / 180) / mPerPx))));
   }
+  const draw = calm && trace;
   const lens = phases.map(ph => { const c = [0]; for (let i = 1; i < ph.pts.length; i++) c.push(c[i - 1] + Math.hypot((ph.pts[i][0] - ph.pts[i - 1][0]) * 111, (ph.pts[i][1] - ph.pts[i - 1][1]) * 96)); return c; });
   const token = ++S.dropAnim, t0 = performance.now();
   const m = L.marker(phases[0].pts[0], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: "", html: '<div class="drop-ic"></div>', iconSize: [18, 18], iconAnchor: [9, 14] }) }).addTo(selGroup);
@@ -587,7 +589,7 @@ function animateDrop(r: FlowResult, calm: boolean) {
   m.bindTooltip(labelHtml(0, 0), { permanent: true, direction: "right", offset: [14, -8], className: "rlabel drop-name" });
   // calm mode trail: grows behind the droplet, one coloured line per river
   const line = (o: L.PolylineOptions) => L.polyline([], { renderer: canvas, interactive: false, lineCap: "round", ...o }).addTo(selGroup);
-  const ovHalo = calm ? line({ color: "#fff", weight: 7, opacity: 0.95 }) : null, ovLine = calm ? line({ color: "#1e90ff", weight: 3.5, dashArray: "1 7" }) : null;
+  const ovHalo = draw ? line({ color: "#fff", weight: 7, opacity: 0.95 }) : null, ovLine = draw ? line({ color: "#1e90ff", weight: 3.5, dashArray: "1 7" }) : null;
   const trail: { halo: L.Polyline; col: L.Polyline }[] = [];
   const enter = (j: number) => { // the droplet has just joined river j
     if (trail[j]) return;
@@ -602,11 +604,12 @@ function animateDrop(r: FlowResult, calm: boolean) {
   map.once("dragstart", stopFollow); map.getContainer().addEventListener("wheel", stopFollow, { once: true });
   const tick = (now: number) => {
     if (token !== S.dropAnim) { selGroup.removeLayer(m); return; }
-    const el = now - t0, k = el < phases[0].dur ? 0 : 1, local = k === 0 ? el : el - phases[0].dur;
+    const el = now - t0, k = el < phases[0].dur ? 0 : 1, local = k === 0 ? el : Math.max(0, el - phases[0].dur - hold);
     if (k === 1 && !reframed) {
       reframed = true;
-      if (calm) { ovHalo!.setLatLngs(phases[0].pts); ovLine!.setLatLngs(phases[0].pts); selGroup.addLayer(entryPin(r)); }
-      if (following) { map.flyTo(centreOn(phases[1].pts[0], followZ), followZ, { duration: 1.6 }); followFrom = now + 1700; }
+      if (draw) { ovHalo!.setLatLngs(phases[0].pts); ovLine!.setLatLngs(phases[0].pts); selGroup.addLayer(entryPin(r)); }
+      if (!calm) fitWhole(r);
+      else if (following) { map.flyTo(centreOn(phases[1].pts[0], followZ), followZ, { duration: 1.6 }); followFrom = now + hold; }
     }
     const pts = phases[k].pts, cum = lens[k], total = cum[cum.length - 1] || 1;
     const f = Math.min(1, local / phases[k].dur) * total;
@@ -614,24 +617,24 @@ function animateDrop(r: FlowResult, calm: boolean) {
     const tt = (f - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
     const here: L.LatLngTuple = [pts[i - 1][0] + tt * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + tt * (pts[i][1] - pts[i - 1][1])];
     m.setLatLng(here);
-    if (calm) {
+    if (draw) {
       if (k === 0) { const part = [...pts.slice(0, i), here]; ovHalo!.setLatLngs(part); ovLine!.setLatLngs(part); }
       else {
         const j = segAt(i - 1); for (let q = 0; q <= j; q++) enter(q);
         const part = [...pts.slice(r.segments[j].from, i), here]; trail[j].halo.setLatLngs(part); trail[j].col.setLatLngs(part);
       }
     }
-    if (k === 1 && following && now >= followFrom) {
+    if (calm && k === 1 && following && now >= followFrom) {
       const cur = map.project(map.getCenter(), followZ), want = map.project(centreOn(here, followZ), followZ);
       map.setView(map.unproject(cur.add(want.subtract(cur).multiplyBy(0.15)), followZ), followZ, { animate: false });
     }
     const label = labelHtml(k, i - 1);
     if (label !== shown) { shown = label; m.setTooltipContent(label); }
-    if (el < phases[0].dur + phases[1].dur) requestAnimationFrame(tick);
-    else if (calm) { // arrived: the view stays where the droplet is, the last stretch is completed
+    if (el < phases[0].dur + hold + phases[1].dur) requestAnimationFrame(tick);
+    else if (draw) { // arrived: the view stays where the droplet is, the last stretch is completed
       r.segments.forEach((_, j) => { enter(j); const full = latlngs(routeSlice(r, j)); trail[j].halo.setLatLngs(full); trail[j].col.setLatLngs(full); });
       selGroup.addLayer(mouthPin(r));
-    } else fitWhole(r); // arrived: now show the whole journey
+    }
   };
   requestAnimationFrame(tick);
 }
