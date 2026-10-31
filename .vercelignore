@@ -1,0 +1,8 @@
+# only needed for local pipeline runs, never for a deployment
+data/raw
+data/cache
+data/work
+data/admin-src
+docs
+test
+kml-out
