@@ -1,0 +1,2164 @@
+{
+ "built": "2026-10-31",
+ "rivers": 38475,
+ "named": 8038,
+ "total_km": 88121,
+ "elevation": true,
+ "shards": [
+  {
+   "basin": "Karnali",
+   "file": "karnali.json",
+   "n": 8332,
+   "km": 20259
+  },
+  {
+   "basin": "Gandaki (Narayani)",
+   "file": "gandaki-narayani.json",
+   "n": 6205,
+   "km": 15518
+  },
+  {
+   "basin": "Koshi",
+   "file": "koshi.json",
+   "n": 6431,
+   "km": 13109
+  },
+  {
+   "basin": "Other / unresolved",
+   "file": "other-unresolved.json",
+   "n": 6132,
+   "km": 6423
+  },
+  {
+   "basin": "West Rapti",
+   "file": "west-rapti.json",
+   "n": 751,
+   "km": 3320
+  },
+  {
+   "basin": "Mahakali",
+   "file": "mahakali.json",
+   "n": 1012,
+   "km": 3127
+  },
+  {
+   "basin": "Bagmati",
+   "file": "bagmati.json",
+   "n": 1274,
+   "km": 2834
+  },
+  {
+   "basin": "Babai",
+   "file": "babai.json",
+   "n": 619,
+   "km": 2114
+  },
+  {
+   "basin": "Kamala",
+   "file": "kamala.json",
+   "n": 874,
+   "km": 1972
+  },
+  {
+   "basin": "Mohana basin",
+   "file": "mohana-basin.json",
+   "n": 365,
+   "km": 1628
+  },
+  {
+   "basin": "Kankai",
+   "file": "kankai.json",
+   "n": 338,
+   "km": 996
+  },
+  {
+   "basin": "Pauda Khola basin",
+   "file": "pauda-khola-basin.json",
+   "n": 390,
+   "km": 990
+  },
+  {
+   "basin": "Parmān Nadi basin",
+   "file": "parm-n-nadi-basin.json",
+   "n": 487,
+   "km": 877
+  },
+  {
+   "basin": "Danau River basin",
+   "file": "danau-river-basin.json",
+   "n": 292,
+   "km": 872
+  },
+  {
+   "basin": "Lal Bakaiya River basin",
+   "file": "lal-bakaiya-river-basin.json",
+   "n": 387,
+   "km": 670
+  },
+  {
+   "basin": "Mechi",
+   "file": "mechi.json",
+   "n": 309,
+   "km": 649
+  },
+  {
+   "basin": "Syali Nadi basin",
+   "file": "syali-nadi-basin.json",
+   "n": 160,
+   "km": 609
+  },
+  {
+   "basin": "Banganga basin",
+   "file": "banganga-basin.json",
+   "n": 95,
+   "km": 533
+  },
+  {
+   "basin": "Keshaliya River basin",
+   "file": "keshaliya-river-basin.json",
+   "n": 239,
+   "km": 491
+  },
+  {
+   "basin": "Balan River basin",
+   "file": "balan-river-basin.json",
+   "n": 109,
+   "km": 454
+  },
+  {
+   "basin": "Rato Nadi basin",
+   "file": "rato-nadi-basin.json",
+   "n": 143,
+   "km": 434
+  },
+  {
+   "basin": "Gauji Khola basin",
+   "file": "gauji-khola-basin.json",
+   "n": 160,
+   "km": 389
+  },
+  {
+   "basin": "Argarna Nadi basin",
+   "file": "argarna-nadi-basin.json",
+   "n": 91,
+   "km": 357
+  },
+  {
+   "basin": "Lakhandehi River basin",
+   "file": "lakhandehi-river-basin.json",
+   "n": 173,
+   "km": 350
+  },
+  {
+   "basin": "Sunsari Nadi basin",
+   "file": "sunsari-nadi-basin.json",
+   "n": 164,
+   "km": 312
+  },
+  {
+   "basin": "Ratua Khola River basin",
+   "file": "ratua-khola-river-basin.json",
+   "n": 124,
+   "km": 312
+  },
+  {
+   "basin": "Lohondra Khola basin",
+   "file": "lohondra-khola-basin.json",
+   "n": 149,
+   "km": 308
+  },
+  {
+   "basin": "Biring-Tangting basin",
+   "file": "biring-tangting-basin.json",
+   "n": 110,
+   "km": 269
+  },
+  {
+   "basin": "Khado Khola basin",
+   "file": "khado-khola-basin.json",
+   "n": 36,
+   "km": 261
+  },
+  {
+   "basin": "Jamni River basin",
+   "file": "jamni-river-basin.json",
+   "n": 107,
+   "km": 253
+  },
+  {
+   "basin": "Baluha Nadi basin",
+   "file": "baluha-nadi-basin.json",
+   "n": 34,
+   "km": 238
+  },
+  {
+   "basin": "Jhim Nadi basin",
+   "file": "jhim-nadi-basin.json",
+   "n": 139,
+   "km": 235
+  },
+  {
+   "basin": "Rohini basin",
+   "file": "rohini-basin.json",
+   "n": 68,
+   "km": 207
+  },
+  {
+   "basin": "Imriti Nadi basin",
+   "file": "imriti-nadi-basin.json",
+   "n": 34,
+   "km": 197
+  },
+  {
+   "basin": "Chure Khola basin",
+   "file": "chure-khola-basin.json",
+   "n": 94,
+   "km": 195
+  },
+  {
+   "basin": "Amuwa Khola basin",
+   "file": "amuwa-khola-basin.json",
+   "n": 87,
+   "km": 192
+  },
+  {
+   "basin": "Mahara Nadi basin",
+   "file": "mahara-nadi-basin.json",
+   "n": 39,
+   "km": 180
+  },
+  {
+   "basin": "Mand Nadi basin",
+   "file": "mand-nadi-basin.json",
+   "n": 30,
+   "km": 180
+  },
+  {
+   "basin": "Lalbhitiya Nadi basin",
+   "file": "lalbhitiya-nadi-basin.json",
+   "n": 28,
+   "km": 178
+  },
+  {
+   "basin": "Naurangiya Nala basin",
+   "file": "naurangiya-nala-basin.json",
+   "n": 30,
+   "km": 172
+  },
+  {
+   "basin": "Jalad Nadi basin",
+   "file": "jalad-nadi-basin.json",
+   "n": 19,
+   "km": 172
+  },
+  {
+   "basin": "Kant Nadi basin",
+   "file": "kant-nadi-basin.json",
+   "n": 73,
+   "km": 169
+  },
+  {
+   "basin": "Bighi Nadi basin",
+   "file": "bighi-nadi-basin.json",
+   "n": 54,
+   "km": 158
+  },
+  {
+   "basin": "Kothi Nadi basin",
+   "file": "kothi-nadi-basin.json",
+   "n": 22,
+   "km": 149
+  },
+  {
+   "basin": "Dansila Khola basin",
+   "file": "dansila-khola-basin.json",
+   "n": 97,
+   "km": 148
+  },
+  {
+   "basin": "Jagdula Khola basin",
+   "file": "jagdula-khola-basin.json",
+   "n": 84,
+   "km": 140
+  },
+  {
+   "basin": "Hardi Nadi basin",
+   "file": "hardi-nadi-basin.json",
+   "n": 41,
+   "km": 139
+  },
+  {
+   "basin": "Khare Khola basin",
+   "file": "khare-khola-basin.json",
+   "n": 24,
+   "km": 139
+  },
+  {
+   "basin": "Doharam Khola basin",
+   "file": "doharam-khola-basin.json",
+   "n": 40,
+   "km": 131
+  },
+  {
+   "basin": "Surai Khola basin",
+   "file": "surai-khola-basin.json",
+   "n": 22,
+   "km": 130
+  },
+  {
+   "basin": "Chirai Khola basin",
+   "file": "chirai-khola-basin.json",
+   "n": 18,
+   "km": 121
+  },
+  {
+   "basin": "Singhyahi River basin",
+   "file": "singhyahi-river-basin.json",
+   "n": 48,
+   "km": 115
+  },
+  {
+   "basin": "Dande River basin",
+   "file": "dande-river-basin.json",
+   "n": 6,
+   "km": 106
+  },
+  {
+   "basin": "Chure River basin",
+   "file": "chure-river-basin.json",
+   "n": 20,
+   "km": 104
+  },
+  {
+   "basin": "Kataha Nadi basin",
+   "file": "kataha-nadi-basin.json",
+   "n": 19,
+   "km": 101
+  },
+  {
+   "basin": "Peri Kapuwa Khola basin",
+   "file": "peri-kapuwa-khola-basin.json",
+   "n": 48,
+   "km": 98
+  },
+  {
+   "basin": "Bhalu Khola basin",
+   "file": "bhalu-khola-basin.json",
+   "n": 43,
+   "km": 94
+  },
+  {
+   "basin": "Rajbadh Holi basin",
+   "file": "rajbadh-holi-basin.json",
+   "n": 33,
+   "km": 93
+  },
+  {
+   "basin": "Yulun Khola basin",
+   "file": "yulun-khola-basin.json",
+   "n": 32,
+   "km": 87
+  },
+  {
+   "basin": "Kayar Khola basin",
+   "file": "kayar-khola-basin.json",
+   "n": 59,
+   "km": 86
+  },
+  {
+   "basin": "Marthi River basin",
+   "file": "marthi-river-basin.json",
+   "n": 10,
+   "km": 78
+  },
+  {
+   "basin": "Bimala Nadi basin",
+   "file": "bimala-nadi-basin.json",
+   "n": 4,
+   "km": 72
+  },
+  {
+   "basin": "Pakari Khola basin",
+   "file": "pakari-khola-basin.json",
+   "n": 6,
+   "km": 67
+  },
+  {
+   "basin": "Gauria Khola basin",
+   "file": "gauria-khola-basin.json",
+   "n": 15,
+   "km": 66
+  },
+  {
+   "basin": "Tutepani Khola basin",
+   "file": "tutepani-khola-basin.json",
+   "n": 32,
+   "km": 64
+  },
+  {
+   "basin": "Dhyangre Khola basin",
+   "file": "dhyangre-khola-basin.json",
+   "n": 16,
+   "km": 62
+  },
+  {
+   "basin": "Masine Khola basin",
+   "file": "masine-khola-basin.json",
+   "n": 77,
+   "km": 61
+  },
+  {
+   "basin": "Lapche Khola basin",
+   "file": "lapche-khola-basin.json",
+   "n": 19,
+   "km": 60
+  },
+  {
+   "basin": "Sahaja Nadi basin",
+   "file": "sahaja-nadi-basin.json",
+   "n": 18,
+   "km": 57
+  },
+  {
+   "basin": "Bauni Khola basin",
+   "file": "bauni-khola-basin.json",
+   "n": 18,
+   "km": 54
+  },
+  {
+   "basin": "Chakari Khola basin",
+   "file": "chakari-khola-basin.json",
+   "n": 33,
+   "km": 54
+  },
+  {
+   "basin": "Kataniya Dhar basin",
+   "file": "kataniya-dhar-basin.json",
+   "n": 16,
+   "km": 53
+  },
+  {
+   "basin": "Sotwa Nala basin",
+   "file": "sotwa-nala-basin.json",
+   "n": 4,
+   "km": 50
+  },
+  {
+   "basin": "Dhanewa River basin",
+   "file": "dhanewa-river-basin.json",
+   "n": 6,
+   "km": 50
+  },
+  {
+   "basin": "Kiyasot Nadi basin",
+   "file": "kiyasot-nadi-basin.json",
+   "n": 10,
+   "km": 44
+  },
+  {
+   "basin": "Sano Mai Khola basin",
+   "file": "sano-mai-khola-basin.json",
+   "n": 16,
+   "km": 43
+  },
+  {
+   "basin": "Jamuwar basin",
+   "file": "jamuwar-basin.json",
+   "n": 5,
+   "km": 42
+  },
+  {
+   "basin": "Potaha Nala basin",
+   "file": "potaha-nala-basin.json",
+   "n": 7,
+   "km": 42
+  },
+  {
+   "basin": "No basin",
+   "file": "no-basin.json",
+   "n": 5,
+   "km": 40
+  },
+  {
+   "basin": "Sikhu Khola basin",
+   "file": "sikhu-khola-basin.json",
+   "n": 22,
+   "km": 40
+  },
+  {
+   "basin": "Jethi Khola basin",
+   "file": "jethi-khola-basin.json",
+   "n": 3,
+   "km": 36
+  },
+  {
+   "basin": "Dudhmati Nadi basin",
+   "file": "dudhmati-nadi-basin.json",
+   "n": 7,
+   "km": 34
+  },
+  {
+   "basin": "Palung khola basin",
+   "file": "palung-khola-basin.json",
+   "n": 19,
+   "km": 34
+  },
+  {
+   "basin": "Budi Kulo basin",
+   "file": "budi-kulo-basin.json",
+   "n": 6,
+   "km": 34
+  },
+  {
+   "basin": "Katani Nadi basin",
+   "file": "katani-nadi-basin.json",
+   "n": 6,
+   "km": 33
+  },
+  {
+   "basin": "Satbudri Nala basin",
+   "file": "satbudri-nala-basin.json",
+   "n": 2,
+   "km": 32
+  },
+  {
+   "basin": "Ghoghiya Nala basin",
+   "file": "ghoghiya-nala-basin.json",
+   "n": 5,
+   "km": 32
+  },
+  {
+   "basin": "Sisaiya River basin",
+   "file": "sisaiya-river-basin.json",
+   "n": 2,
+   "km": 32
+  },
+  {
+   "basin": "Dondra Khola basin",
+   "file": "dondra-khola-basin.json",
+   "n": 7,
+   "km": 31
+  },
+  {
+   "basin": "Dhadhri Khola basin",
+   "file": "dhadhri-khola-basin.json",
+   "n": 8,
+   "km": 30
+  },
+  {
+   "basin": "Kasaha Nadi basin",
+   "file": "kasaha-nadi-basin.json",
+   "n": 7,
+   "km": 28
+  },
+  {
+   "basin": "Tengra khola basin",
+   "file": "tengra-khola-basin.json",
+   "n": 5,
+   "km": 27
+  },
+  {
+   "basin": "Kirin Nadi basin",
+   "file": "kirin-nadi-basin.json",
+   "n": 4,
+   "km": 27
+  },
+  {
+   "basin": "Simhasini Paini basin",
+   "file": "simhasini-paini-basin.json",
+   "n": 8,
+   "km": 26
+  },
+  {
+   "basin": "Bhairavkund Khola basin",
+   "file": "bhairavkund-khola-basin.json",
+   "n": 20,
+   "km": 25
+  },
+  {
+   "basin": "Ghunghure Khola basin",
+   "file": "ghunghure-khola-basin.json",
+   "n": 7,
+   "km": 24
+  },
+  {
+   "basin": "Bung Khahare basin",
+   "file": "bung-khahare-basin.json",
+   "n": 14,
+   "km": 24
+  },
+  {
+   "basin": "Chunani Khola basin",
+   "file": "chunani-khola-basin.json",
+   "n": 7,
+   "km": 24
+  },
+  {
+   "basin": "Jhinga Jhal Nala basin",
+   "file": "jhinga-jhal-nala-basin.json",
+   "n": 3,
+   "km": 23
+  },
+  {
+   "basin": "Dudawa Nala basin",
+   "file": "dudawa-nala-basin.json",
+   "n": 1,
+   "km": 21
+  },
+  {
+   "basin": "Khahare Khola basin",
+   "file": "khahare-khola-basin.json",
+   "n": 10,
+   "km": 21
+  },
+  {
+   "basin": "Rawan Khanda River basin",
+   "file": "rawan-khanda-river-basin.json",
+   "n": 2,
+   "km": 21
+  },
+  {
+   "basin": "Daha Gad basin",
+   "file": "daha-gad-basin.json",
+   "n": 9,
+   "km": 21
+  },
+  {
+   "basin": "Kantawa Nadi basin",
+   "file": "kantawa-nadi-basin.json",
+   "n": 5,
+   "km": 20
+  },
+  {
+   "basin": "Bhaurisal Khola basin",
+   "file": "bhaurisal-khola-basin.json",
+   "n": 4,
+   "km": 20
+  },
+  {
+   "basin": "Saru Khola basin",
+   "file": "saru-khola-basin.json",
+   "n": 10,
+   "km": 20
+  },
+  {
+   "basin": "Hariaun Khola basin",
+   "file": "hariaun-khola-basin.json",
+   "n": 5,
+   "km": 18
+  },
+  {
+   "basin": "Sindi Khola basin",
+   "file": "sindi-khola-basin.json",
+   "n": 18,
+   "km": 18
+  },
+  {
+   "basin": "Kucho Khola basin",
+   "file": "kucho-khola-basin.json",
+   "n": 8,
+   "km": 18
+  },
+  {
+   "basin": "Purano Bake Nadi basin",
+   "file": "purano-bake-nadi-basin.json",
+   "n": 1,
+   "km": 17
+  },
+  {
+   "basin": "Jhumarhawa Khola basin",
+   "file": "jhumarhawa-khola-basin.json",
+   "n": 3,
+   "km": 17
+  },
+  {
+   "basin": "Baruha Khola basin",
+   "file": "baruha-khola-basin.json",
+   "n": 5,
+   "km": 17
+  },
+  {
+   "basin": "Buwa Khola basin",
+   "file": "buwa-khola-basin.json",
+   "n": 12,
+   "km": 16
+  },
+  {
+   "basin": "Cholo Khola basin",
+   "file": "cholo-khola-basin.json",
+   "n": 11,
+   "km": 16
+  },
+  {
+   "basin": "Kailali Nala basin",
+   "file": "kailali-nala-basin.json",
+   "n": 2,
+   "km": 16
+  },
+  {
+   "basin": "Dundra Nala basin",
+   "file": "dundra-nala-basin.json",
+   "n": 5,
+   "km": 15
+  },
+  {
+   "basin": "Harbaruwa Khola basin",
+   "file": "harbaruwa-khola-basin.json",
+   "n": 3,
+   "km": 15
+  },
+  {
+   "basin": "Jugepani Khola basin",
+   "file": "jugepani-khola-basin.json",
+   "n": 10,
+   "km": 15
+  },
+  {
+   "basin": "Dhaabi Khola basin",
+   "file": "dhaabi-khola-basin.json",
+   "n": 6,
+   "km": 14
+  },
+  {
+   "basin": "Jamuna Nadi basin",
+   "file": "jamuna-nadi-basin.json",
+   "n": 3,
+   "km": 14
+  },
+  {
+   "basin": "Musi Khola basin",
+   "file": "musi-khola-basin.json",
+   "n": 4,
+   "km": 13
+  },
+  {
+   "basin": "Musal Nala basin",
+   "file": "musal-nala-basin.json",
+   "n": 6,
+   "km": 13
+  },
+  {
+   "basin": "Bhoti Khola basin",
+   "file": "bhoti-khola-basin.json",
+   "n": 3,
+   "km": 13
+  },
+  {
+   "basin": "Dom Khola basin",
+   "file": "dom-khola-basin.json",
+   "n": 1,
+   "km": 12
+  },
+  {
+   "basin": "Sapahi Nadi basin",
+   "file": "sapahi-nadi-basin.json",
+   "n": 4,
+   "km": 12
+  },
+  {
+   "basin": "Babu Ram Khola basin",
+   "file": "babu-ram-khola-basin.json",
+   "n": 1,
+   "km": 12
+  },
+  {
+   "basin": "Bagaha Khola basin",
+   "file": "bagaha-khola-basin.json",
+   "n": 4,
+   "km": 12
+  },
+  {
+   "basin": "Jhilmile Khola basin",
+   "file": "jhilmile-khola-basin.json",
+   "n": 2,
+   "km": 12
+  },
+  {
+   "basin": "Balde Khola basin",
+   "file": "balde-khola-basin.json",
+   "n": 5,
+   "km": 12
+  },
+  {
+   "basin": "Rautela Khola basin",
+   "file": "rautela-khola-basin.json",
+   "n": 5,
+   "km": 12
+  },
+  {
+   "basin": "Aruwa River basin",
+   "file": "aruwa-river-basin.json",
+   "n": 1,
+   "km": 11
+  },
+  {
+   "basin": "Jagardar Nadi basin",
+   "file": "jagardar-nadi-basin.json",
+   "n": 1,
+   "km": 11
+  },
+  {
+   "basin": "Bhoteni Khola basin",
+   "file": "bhoteni-khola-basin.json",
+   "n": 5,
+   "km": 11
+  },
+  {
+   "basin": "Bhauwarsut Khola basin",
+   "file": "bhauwarsut-khola-basin.json",
+   "n": 2,
+   "km": 11
+  },
+  {
+   "basin": "Kadiya Nadi basin",
+   "file": "kadiya-nadi-basin.json",
+   "n": 2,
+   "km": 10
+  },
+  {
+   "basin": "Chyaga Khahare basin",
+   "file": "chyaga-khahare-basin.json",
+   "n": 3,
+   "km": 10
+  },
+  {
+   "basin": "Dudha Khola basin",
+   "file": "dudha-khola-basin.json",
+   "n": 3,
+   "km": 10
+  },
+  {
+   "basin": "Garudbhir Khola basin",
+   "file": "garudbhir-khola-basin.json",
+   "n": 2,
+   "km": 10
+  },
+  {
+   "basin": "Khani Khola basin",
+   "file": "khani-khola-basin.json",
+   "n": 4,
+   "km": 10
+  },
+  {
+   "basin": "Syali Khola basin",
+   "file": "syali-khola-basin.json",
+   "n": 1,
+   "km": 10
+  },
+  {
+   "basin": "Phirke Khola basin",
+   "file": "phirke-khola-basin.json",
+   "n": 6,
+   "km": 10
+  },
+  {
+   "basin": "Seti Khola basin",
+   "file": "seti-khola-basin.json",
+   "n": 3,
+   "km": 9
+  },
+  {
+   "basin": "Bardashi River basin",
+   "file": "bardashi-river-basin.json",
+   "n": 5,
+   "km": 9
+  },
+  {
+   "basin": "Sikta Khola basin",
+   "file": "sikta-khola-basin.json",
+   "n": 2,
+   "km": 9
+  },
+  {
+   "basin": "Jamnihawa Sota basin",
+   "file": "jamnihawa-sota-basin.json",
+   "n": 3,
+   "km": 9
+  },
+  {
+   "basin": "Thado Khola basin",
+   "file": "thado-khola-basin.json",
+   "n": 2,
+   "km": 9
+  },
+  {
+   "basin": "Tom Khola basin",
+   "file": "tom-khola-basin.json",
+   "n": 5,
+   "km": 9
+  },
+  {
+   "basin": "Doman River basin",
+   "file": "doman-river-basin.json",
+   "n": 7,
+   "km": 9
+  },
+  {
+   "basin": "Gairi Patal Khola basin",
+   "file": "gairi-patal-khola-basin.json",
+   "n": 7,
+   "km": 9
+  },
+  {
+   "basin": "Yekadashi Khola basin",
+   "file": "yekadashi-khola-basin.json",
+   "n": 2,
+   "km": 8
+  },
+  {
+   "basin": "Daman Khahare basin",
+   "file": "daman-khahare-basin.json",
+   "n": 5,
+   "km": 8
+  },
+  {
+   "basin": "Makuwa Dhar basin",
+   "file": "makuwa-dhar-basin.json",
+   "n": 2,
+   "km": 8
+  },
+  {
+   "basin": "Amari River basin",
+   "file": "amari-river-basin.json",
+   "n": 1,
+   "km": 8
+  },
+  {
+   "basin": "Malati Khola basin",
+   "file": "malati-khola-basin.json",
+   "n": 4,
+   "km": 8
+  },
+  {
+   "basin": "Nuna Khola basin",
+   "file": "nuna-khola-basin.json",
+   "n": 4,
+   "km": 8
+  },
+  {
+   "basin": "Rataihiya Nala basin",
+   "file": "rataihiya-nala-basin.json",
+   "n": 2,
+   "km": 8
+  },
+  {
+   "basin": "Koilabas Khola basin",
+   "file": "koilabas-khola-basin.json",
+   "n": 1,
+   "km": 8
+  },
+  {
+   "basin": "Pelche Khola basin",
+   "file": "pelche-khola-basin.json",
+   "n": 2,
+   "km": 8
+  },
+  {
+   "basin": "36 khola basin",
+   "file": "36-khola-basin.json",
+   "n": 2,
+   "km": 8
+  },
+  {
+   "basin": "Kusum Khola basin",
+   "file": "kusum-khola-basin.json",
+   "n": 4,
+   "km": 8
+  },
+  {
+   "basin": "Tame Khola basin",
+   "file": "tame-khola-basin.json",
+   "n": 5,
+   "km": 8
+  },
+  {
+   "basin": "Patharaiya Khola basin",
+   "file": "patharaiya-khola-basin.json",
+   "n": 2,
+   "km": 8
+  },
+  {
+   "basin": "Garchuki Khola basin",
+   "file": "garchuki-khola-basin.json",
+   "n": 1,
+   "km": 8
+  },
+  {
+   "basin": "Bhalmanti Khola basin",
+   "file": "bhalmanti-khola-basin.json",
+   "n": 2,
+   "km": 7
+  },
+  {
+   "basin": "Pahara Lahana Khola basin",
+   "file": "pahara-lahana-khola-basin.json",
+   "n": 2,
+   "km": 7
+  },
+  {
+   "basin": "Khabri Khola basin",
+   "file": "khabri-khola-basin.json",
+   "n": 3,
+   "km": 7
+  },
+  {
+   "basin": "Asidahawa Kulo basin",
+   "file": "asidahawa-kulo-basin.json",
+   "n": 1,
+   "km": 7
+  },
+  {
+   "basin": "Ziddi Khola basin",
+   "file": "ziddi-khola-basin.json",
+   "n": 3,
+   "km": 7
+  },
+  {
+   "basin": "Amadevi Khola basin",
+   "file": "amadevi-khola-basin.json",
+   "n": 2,
+   "km": 7
+  },
+  {
+   "basin": "Gugera Khola basin",
+   "file": "gugera-khola-basin.json",
+   "n": 1,
+   "km": 7
+  },
+  {
+   "basin": "Gondri Nala basin",
+   "file": "gondri-nala-basin.json",
+   "n": 2,
+   "km": 7
+  },
+  {
+   "basin": "Kuna Khola basin",
+   "file": "kuna-khola-basin.json",
+   "n": 4,
+   "km": 7
+  },
+  {
+   "basin": "Salli Gad basin",
+   "file": "salli-gad-basin.json",
+   "n": 1,
+   "km": 7
+  },
+  {
+   "basin": "Mainawati Khola basin",
+   "file": "mainawati-khola-basin.json",
+   "n": 2,
+   "km": 6
+  },
+  {
+   "basin": "Munahara Nadi basin",
+   "file": "munahara-nadi-basin.json",
+   "n": 1,
+   "km": 6
+  },
+  {
+   "basin": "Pharariya Khola basin",
+   "file": "pharariya-khola-basin.json",
+   "n": 1,
+   "km": 6
+  },
+  {
+   "basin": "Perunge Khola basin",
+   "file": "perunge-khola-basin.json",
+   "n": 2,
+   "km": 6
+  },
+  {
+   "basin": "Bhitri Khola basin",
+   "file": "bhitri-khola-basin.json",
+   "n": 1,
+   "km": 6
+  },
+  {
+   "basin": "Simari Khola basin",
+   "file": "simari-khola-basin.json",
+   "n": 2,
+   "km": 6
+  },
+  {
+   "basin": "Pachkumar Kholsi basin",
+   "file": "pachkumar-kholsi-basin.json",
+   "n": 4,
+   "km": 6
+  },
+  {
+   "basin": "Lekpani Khola basin",
+   "file": "lekpani-khola-basin.json",
+   "n": 3,
+   "km": 6
+  },
+  {
+   "basin": "Chhama Khola basin",
+   "file": "chhama-khola-basin.json",
+   "n": 1,
+   "km": 6
+  },
+  {
+   "basin": "Chherchen Khola basin",
+   "file": "chherchen-khola-basin.json",
+   "n": 2,
+   "km": 6
+  },
+  {
+   "basin": "Suni Khola basin",
+   "file": "suni-khola-basin.json",
+   "n": 6,
+   "km": 6
+  },
+  {
+   "basin": "Khataila Nala basin",
+   "file": "khataila-nala-basin.json",
+   "n": 3,
+   "km": 6
+  },
+  {
+   "basin": "Gali Dundra Nala basin",
+   "file": "gali-dundra-nala-basin.json",
+   "n": 3,
+   "km": 6
+  },
+  {
+   "basin": "Sibdi Khola basin",
+   "file": "sibdi-khola-basin.json",
+   "n": 2,
+   "km": 6
+  },
+  {
+   "basin": "Daude Khola basin",
+   "file": "daude-khola-basin.json",
+   "n": 3,
+   "km": 6
+  },
+  {
+   "basin": "natural stream basin",
+   "file": "natural-stream-basin.json",
+   "n": 1,
+   "km": 6
+  },
+  {
+   "basin": "Bhera Khola basin",
+   "file": "bhera-khola-basin.json",
+   "n": 2,
+   "km": 6
+  },
+  {
+   "basin": "Bigahi Khola basin",
+   "file": "bigahi-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Geruka Khola basin",
+   "file": "geruka-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Prasai Khahare basin",
+   "file": "prasai-khahare-basin.json",
+   "n": 3,
+   "km": 5
+  },
+  {
+   "basin": "Katanu Nala basin",
+   "file": "katanu-nala-basin.json",
+   "n": 3,
+   "km": 5
+  },
+  {
+   "basin": "Baghe Kholsi basin",
+   "file": "baghe-kholsi-basin.json",
+   "n": 4,
+   "km": 5
+  },
+  {
+   "basin": "Mariya Khola basin",
+   "file": "mariya-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Sati Khola basin",
+   "file": "sati-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Sipahawa Khola basin",
+   "file": "sipahawa-khola-basin.json",
+   "n": 2,
+   "km": 5
+  },
+  {
+   "basin": "Buke Sota basin",
+   "file": "buke-sota-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Baghkhor Khola basin",
+   "file": "baghkhor-khola-basin.json",
+   "n": 2,
+   "km": 5
+  },
+  {
+   "basin": "Sukli Khola basin",
+   "file": "sukli-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Ombara Khola basin",
+   "file": "ombara-khola-basin.json",
+   "n": 3,
+   "km": 5
+  },
+  {
+   "basin": "Dhedhuri Khola basin",
+   "file": "dhedhuri-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "salinadi river basin",
+   "file": "salinadi-river-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Dhimile Khola basin",
+   "file": "dhimile-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Tikuli Khola basin",
+   "file": "tikuli-khola-basin.json",
+   "n": 8,
+   "km": 5
+  },
+  {
+   "basin": "Kuttaha Nala basin",
+   "file": "kuttaha-nala-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Baguwa Khola basin",
+   "file": "baguwa-khola-basin.json",
+   "n": 3,
+   "km": 5
+  },
+  {
+   "basin": "Gaduwa khola basin",
+   "file": "gaduwa-khola-basin.json",
+   "n": 1,
+   "km": 5
+  },
+  {
+   "basin": "Pathara Khola basin",
+   "file": "pathara-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Khadara Khola basin",
+   "file": "khadara-khola-basin.json",
+   "n": 4,
+   "km": 4
+  },
+  {
+   "basin": "Jhadi Khola basin",
+   "file": "jhadi-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Gambhirya Khola basin",
+   "file": "gambhirya-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Siriya Khola basin",
+   "file": "siriya-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Gurun Khola basin",
+   "file": "gurun-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Gurkhutta Khola basin",
+   "file": "gurkhutta-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Phedi Khola basin",
+   "file": "phedi-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Bhanra Khola basin",
+   "file": "bhanra-khola-basin.json",
+   "n": 2,
+   "km": 4
+  },
+  {
+   "basin": "Poku Khola basin",
+   "file": "poku-khola-basin.json",
+   "n": 2,
+   "km": 4
+  },
+  {
+   "basin": "Chandiya Nadi basin",
+   "file": "chandiya-nadi-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Chapala Nala basin",
+   "file": "chapala-nala-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Madesepani Khola basin",
+   "file": "madesepani-khola-basin.json",
+   "n": 2,
+   "km": 4
+  },
+  {
+   "basin": "Majh Khola basin",
+   "file": "majh-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Andheri Khola basin",
+   "file": "andheri-khola-basin.json",
+   "n": 7,
+   "km": 4
+  },
+  {
+   "basin": "Bahadure Khola basin",
+   "file": "bahadure-khola-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Garakhu Khola basin",
+   "file": "garakhu-khola-basin.json",
+   "n": 3,
+   "km": 4
+  },
+  {
+   "basin": "Sapaya Gad basin",
+   "file": "sapaya-gad-basin.json",
+   "n": 1,
+   "km": 4
+  },
+  {
+   "basin": "Jhim Ksheti Khola basin",
+   "file": "jhim-ksheti-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Mahuli Dhar basin",
+   "file": "mahuli-dhar-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Kheti Khola basin",
+   "file": "kheti-khola-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Kharsala Khola basin",
+   "file": "kharsala-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Chanmari Nala basin",
+   "file": "chanmari-nala-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Gauriya Khola basin",
+   "file": "gauriya-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Khar Kholsi basin",
+   "file": "khar-kholsi-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Thute Khola basin",
+   "file": "thute-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Singribhita Khola basin",
+   "file": "singribhita-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Kakraha Khola basin",
+   "file": "kakraha-khola-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Khakrahawa Khola basin",
+   "file": "khakrahawa-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Bargadi Khola basin",
+   "file": "bargadi-khola-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Harewa River basin",
+   "file": "harewa-river-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Bhachaa River basin",
+   "file": "bhachaa-river-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Runche Kholsi basin",
+   "file": "runche-kholsi-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Budha Paini basin",
+   "file": "budha-paini-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Rongshar Chu basin",
+   "file": "rongshar-chu-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "khola basin",
+   "file": "khola-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Jurkiya Khola basin",
+   "file": "jurkiya-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Belhaniya Nala basin",
+   "file": "belhaniya-nala-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Ghatte Khola basin",
+   "file": "ghatte-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Khet Khola basin",
+   "file": "khet-khola-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Daphu Gad Khola basin",
+   "file": "daphu-gad-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Khalban Khola basin",
+   "file": "khalban-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Bamdi Khola basin",
+   "file": "bamdi-khola-basin.json",
+   "n": 2,
+   "km": 3
+  },
+  {
+   "basin": "Bajeri Khola basin",
+   "file": "bajeri-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Bijaypur Nahar basin",
+   "file": "bijaypur-nahar-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Hadi Khola basin",
+   "file": "hadi-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Phanku Khola basin",
+   "file": "phanku-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Simalkhet Khola basin",
+   "file": "simalkhet-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Lhamar Chhusu Khola basin",
+   "file": "lhamar-chhusu-khola-basin.json",
+   "n": 1,
+   "km": 3
+  },
+  {
+   "basin": "Barhawa Nadi basin",
+   "file": "barhawa-nadi-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Purano Gangajali Khola basin",
+   "file": "purano-gangajali-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Judigairi Khahare basin",
+   "file": "judigairi-khahare-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Bauka Khola basin",
+   "file": "bauka-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Dipu Khola basin",
+   "file": "dipu-khola-basin.json",
+   "n": 2,
+   "km": 2
+  },
+  {
+   "basin": "Geuriya Khola basin",
+   "file": "geuriya-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "waarschijnlijk beek of greppel basin",
+   "file": "waarschijnlijk-beek-of-greppel-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Chinsang river basin",
+   "file": "chinsang-river-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Raisin Khola basin",
+   "file": "raisin-khola-basin.json",
+   "n": 3,
+   "km": 2
+  },
+  {
+   "basin": "Beek basin",
+   "file": "beek-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "fedi khola basin",
+   "file": "fedi-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Shitalpur Khola basin",
+   "file": "shitalpur-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Chikhu basin",
+   "file": "chikhu-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "daudali khola basin",
+   "file": "daudali-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Guhe Kholsi basin",
+   "file": "guhe-kholsi-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Chitre Khola basin",
+   "file": "chitre-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Khalte Khola basin",
+   "file": "khalte-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Chaukane Khola basin",
+   "file": "chaukane-khola-basin.json",
+   "n": 2,
+   "km": 2
+  },
+  {
+   "basin": "Kankatti Nala basin",
+   "file": "kankatti-nala-basin.json",
+   "n": 2,
+   "km": 2
+  },
+  {
+   "basin": "Dorhawa Nala basin",
+   "file": "dorhawa-nala-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Gaddi Khola basin",
+   "file": "gaddi-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Duni Khola basin",
+   "file": "duni-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Majhkharka Khola basin",
+   "file": "majhkharka-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Bitum Khola basin",
+   "file": "bitum-khola-basin.json",
+   "n": 6,
+   "km": 2
+  },
+  {
+   "basin": "Ghore Khola basin",
+   "file": "ghore-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Aguwa Khola basin",
+   "file": "aguwa-khola-basin.json",
+   "n": 2,
+   "km": 2
+  },
+  {
+   "basin": "Bimrathe Khola basin",
+   "file": "bimrathe-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Timure Khola basin",
+   "file": "timure-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Tangra Khola basin",
+   "file": "tangra-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Bampan Khola basin",
+   "file": "bampan-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Adheri Khola basin",
+   "file": "adheri-khola-basin.json",
+   "n": 1,
+   "km": 2
+  },
+  {
+   "basin": "Jhingahi Khola basin",
+   "file": "jhingahi-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Devi Khola basin",
+   "file": "devi-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Mahuli Khola basin",
+   "file": "mahuli-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Judpani Khola basin",
+   "file": "judpani-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "water way basin",
+   "file": "water-way-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Dhobi Khola basin",
+   "file": "dhobi-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Dhanusna Khola basin",
+   "file": "dhanusna-khola-basin.json",
+   "n": 2,
+   "km": 1
+  },
+  {
+   "basin": "Damuna Khola basin",
+   "file": "damuna-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Sukhati Kholsi basin",
+   "file": "sukhati-kholsi-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Nagardubba Khola basin",
+   "file": "nagardubba-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Khatri Khola basin",
+   "file": "khatri-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Dhumle Sota basin",
+   "file": "dhumle-sota-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Raudi Khola basin",
+   "file": "raudi-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Mau Khola basin",
+   "file": "mau-khola-basin.json",
+   "n": 2,
+   "km": 1
+  },
+  {
+   "basin": "Marahi Nadi basin",
+   "file": "marahi-nadi-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Martal Khola basin",
+   "file": "martal-khola-basin.json",
+   "n": 2,
+   "km": 1
+  },
+  {
+   "basin": "Archale Small River(Spring) basin",
+   "file": "archale-small-river-spring-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Purwari Khola basin",
+   "file": "purwari-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Bipane Khola basin",
+   "file": "bipane-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Kasan Khola basin",
+   "file": "kasan-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Okhar Khola basin",
+   "file": "okhar-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Gelpa Khahare basin",
+   "file": "gelpa-khahare-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Kami Kholsi basin",
+   "file": "kami-kholsi-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Sandi Khola basin",
+   "file": "sandi-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Lalbandi Khola basin",
+   "file": "lalbandi-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "boksikhola basin",
+   "file": "boksikhola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Kham Khola basin",
+   "file": "kham-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Rithabote Khola basin",
+   "file": "rithabote-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Niure Khola basin",
+   "file": "niure-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Rakula Khola basin",
+   "file": "rakula-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Agrakhe River basin",
+   "file": "agrakhe-river-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Thansan Khola basin",
+   "file": "thansan-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Titumba Khola basin",
+   "file": "titumba-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Bijuli Khola basin",
+   "file": "bijuli-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Gail Khola basin",
+   "file": "gail-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Lama Nala basin",
+   "file": "lama-nala-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Chaplanala River basin",
+   "file": "chaplanala-river-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Murgiha Nala basin",
+   "file": "murgiha-nala-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Ghode Khola basin",
+   "file": "ghode-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Paya Khola basin",
+   "file": "paya-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Kriyam Khola basin",
+   "file": "kriyam-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Sim Khola basin",
+   "file": "sim-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Kipaja Khola basin",
+   "file": "kipaja-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Aglun Khola basin",
+   "file": "aglun-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Chadare Khola basin",
+   "file": "chadare-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Chiphleti Khola basin",
+   "file": "chiphleti-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Kawai Chhahara Khola basin",
+   "file": "kawai-chhahara-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Suneokhad Khola basin",
+   "file": "suneokhad-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Pugma Khola basin",
+   "file": "pugma-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "lamkeni khola basin",
+   "file": "lamkeni-khola-basin.json",
+   "n": 1,
+   "km": 1
+  },
+  {
+   "basin": "Mariya Ratuwa Kholsi basin",
+   "file": "mariya-ratuwa-kholsi-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Dudhpani Khola basin",
+   "file": "dudhpani-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Syanmen Kholsa basin",
+   "file": "syanmen-kholsa-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Dalki Holi basin",
+   "file": "dalki-holi-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Kalcha basin",
+   "file": "kalcha-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Gairi Khola basin",
+   "file": "gairi-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "tukuchha khola basin",
+   "file": "tukuchha-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Machhedi Khola basin",
+   "file": "machhedi-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Malun Khola basin",
+   "file": "malun-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Gaukandri Nala basin",
+   "file": "gaukandri-nala-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Katti Nala basin",
+   "file": "katti-nala-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "lohory khola basin",
+   "file": "lohory-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Guruwa Khola basin",
+   "file": "guruwa-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Kandra Khola basin",
+   "file": "kandra-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Bhuija Khola basin",
+   "file": "bhuija-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Pleu Khola basin",
+   "file": "pleu-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Bambu Khola basin",
+   "file": "bambu-khola-basin.json",
+   "n": 1,
+   "km": 0
+  },
+  {
+   "basin": "Puneli Gad basin",
+   "file": "puneli-gad-basin.json",
+   "n": 1,
+   "km": 0
+  }
+ ],
+ "classes": [
+  "Minor river",
+  "Medium river",
+  "Major river",
+  "Principal river",
+  "Rivulet",
+  "Unnamed stream"
+ ],
+ "sources": [
+  "© OpenStreetMap contributors (ODbL): waterway geometry and names",
+  "Survey Department, Government of Nepal, administrative boundaries (via Nepal Hydro Atlas)",
+  "Terrarium DEM tiles (SRTM / Copernicus based, AWS open data): elevations"
+ ]
+}
