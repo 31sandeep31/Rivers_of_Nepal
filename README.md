@@ -20,6 +20,7 @@ npm run fetch            # OSM waterway tiles -> data/raw (resumable, ~30 min)
 npm run fetch:terrain    # DEM tiles -> data/cache/terrarium (~2 min, 127 MB)
 npm run build            # network -> site data -> web bundle
 npm run audit            # consistency checks on the built data
+npm run verify           # main tributaries of Koshi, Narayani, Karnali, Mahakali and the Bheri formation vs published sources
 npm run serve            # http://localhost:8080
 ```
 
@@ -60,6 +61,19 @@ Click **💧 Drop water** in the web atlas, then click anywhere in Nepal. The se
 then follows that stream and every river it joins to the exit, with an animated droplet, a step-by-step story and KML export.
 The same computation is available as `/api/flow` and `npm run cli -- flow <lon> <lat>`.
 This feature needs the Node server (the terrain tiles are not readable from a static host).
+
+## Reference rules and verification
+
+OpenStreetMap does not always use the standard river names (the Thuli Bheri is partly "Bharbun Khola" and "Bheri River",
+the Sani Bheri is "Gaur Gad" and several unnamed ways, the Humla Karnali is just "Karnali" or "कर्णाली",
+the Chameliya is "Chamlia River" plus a Devanagari-only piece). `data/reference-rules.json` holds a few curated,
+source-cited corrections: a rule gives the standard name to ways that match an OSM name or way id inside a bounding box,
+and `splitAt` cuts a way at a known junction (Rimnaghat) so a river can start there. Original names stay as aliases.
+
+`npm run verify` checks the built network against the main tributaries listed by Wikipedia, gktoday, ICIMOD,
+nepalrivers.net and India WRIS (Sapta Koshi, Narayani, Karnali, Mahakali) and against the Bheri formation
+(Sani Bheri and Thuli Bheri meet at Rimnaghat). Rivers that OpenStreetMap does not map (Tila beyond 2 km fragments, the
+Nepal-side Ramgun) are reported as n/a instead of failing.
 
 ## Language
 
