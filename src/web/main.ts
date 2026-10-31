@@ -542,6 +542,16 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
   const lens = phases.map(ph => { const c = [0]; for (let i = 1; i < ph.pts.length; i++) c.push(c[i - 1] + Math.hypot((ph.pts[i][0] - ph.pts[i - 1][0]) * 111, (ph.pts[i][1] - ph.pts[i - 1][1]) * 96)); return c; });
   const token = ++S.dropAnim, t0 = performance.now();
   const m = L.marker(phases[0].pts[0], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: "", html: '<div class="drop-ic"></div>', iconSize: [18, 18], iconAnchor: [9, 14] }) }).addTo(selGroup);
+  // the name of whatever the droplet is on (the slope, then each river in turn) travels beside it
+  const segKm = r.segments.reduce((a, g) => a + g.km, 0) || 1;
+  const nameAt = (k: number, frac: number) => {
+    if (k === 0) return T("drop.overland.name");
+    let acc = 0; const target = frac * segKm;
+    for (const g of r.segments) { acc += g.km; if (target <= acc) return rn(g.id, g.name); }
+    const lastSeg = r.segments[r.segments.length - 1]; return lastSeg ? rn(lastSeg.id, lastSeg.name) : "";
+  };
+  let shown = "";
+  m.bindTooltip(nameAt(0, 0), { permanent: true, direction: "right", offset: [14, -8], className: "rlabel drop-name" });
   let reframed = false;
   const tick = (now: number) => {
     if (token !== S.dropAnim) { selGroup.removeLayer(m); return; }
@@ -552,6 +562,8 @@ function animateDrop(r: FlowResult, onRiver: () => void) {
     let i = 1; while (i < cum.length - 1 && cum[i] < f) i++;
     const tt = (f - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
     m.setLatLng([pts[i - 1][0] + tt * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + tt * (pts[i][1] - pts[i - 1][1])]);
+    const label = nameAt(k, f / total);
+    if (label !== shown) { shown = label; m.setTooltipContent(label); }
     if (el < phases[0].dur + phases[1].dur) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

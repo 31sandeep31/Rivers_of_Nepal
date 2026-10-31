@@ -56,7 +56,7 @@ const D: Record<string, [string, string]> = {
   // drop
   "toast.click": ["Click anywhere on the map to drop water there", "पानी खसाल्न नक्सामा जहाँसुकै थिच्नुहोस्"], "toast.follow": ["Following the water downhill…", "पानीलाई ओरालो पछ्याइँदैछ…"],
   "toast.again": ["Click the map to drop water again", "फेरि पानी खसाल्न नक्सामा थिच्नुहोस्"], "toast.server": ["The water simulation needs the atlas server (npm run serve).", "पानीको सिमुलेसनका लागि एटलस सर्भर (npm run serve) चाहिन्छ।"],
-  "drop.title": ["💧 Where does this water go?", "💧 यो पानी कहाँ जान्छ?"], "drop.overland": ["overland to first stream", "पहिलो खोल्सासम्म जमिनमा"], "drop.total": ["total journey", "कुल यात्रा"],
+  "drop.overland.name": ["Overland, downhill", "जमिनमा, ओरालो"], "drop.title": ["💧 Where does this water go?", "💧 यो पानी कहाँ जान्छ?"], "drop.overland": ["overland to first stream", "पहिलो खोल्सासम्म जमिनमा"], "drop.total": ["total journey", "कुल यात्रा"],
   "drop.rivers": ["rivers followed", "पछ्याइएका नदी"], "drop.river": ["river followed", "पछ्याइएको नदी"], "drop.el": ["drop elevation", "पानी खसेको उचाइ"], "drop.elriver": ["elevation at river", "नदीमा पुग्दाको उचाइ"],
   "drop.into": ["leaves Nepal into", "नेपाल छोडेर जाने देश"], "drop.india": ["India", "भारत"], "drop.another": ["Drop another", "अर्को ठाउँ"], "drop.open": ["Open {name}", "{name} खोल्नुहोस्"],
   "drop.route": ["The route", "बाटो"], "drop.steps": ["Step by step", "चरण-चरणमा"], "drop.fail": ["Try another spot, closer to a hillside or valley inside Nepal.", "नेपालभित्रको पहाडी भिर वा उपत्यका नजिकको अर्को ठाउँ प्रयास गर्नुहोस्।"],
