@@ -51,6 +51,17 @@ await sleep(600);
 check(await page.evaluate(() => { const { map, S } = window.__atlas; return [...S.layers.values()].filter(l => map.hasLayer(l)).length === 1; }), "unticking 'Tributaries' leaves only the river");
 await page.click("#oTribs");
 
+// ---- EN / NP toggle
+await page.evaluate(() => window.__atlas.setLang("ne"));
+await sleep(800);
+const ne = await page.evaluate(() => ({ stat: [...document.querySelectorAll("#detailView .stat span")].map(e => e.textContent).join("|"), head: document.querySelector(".drop-btn").textContent, lang: document.documentElement.lang }));
+check(ne.lang === "ne" && ne.stat.includes("मुख्य बहाव") && ne.head.includes("पानी"), `Nepali toggle translates panel and header (${ne.head})`);
+await page.screenshot({ path: `${out}-3b-focus-ne.png` });
+await page.evaluate(() => window.__atlas.setLang("en"));
+await sleep(500);
+const text = await page.evaluate(() => document.body.innerText);
+check(!/[–—]/.test(text), "no en/em dashes in the visible page text");
+
 // ---- 💧 drop water
 await page.click("#btnBack");
 await page.click("#btnDrop");
@@ -61,6 +72,8 @@ await page.waitForFunction(() => document.querySelector("#detailView h2")?.textC
 await sleep(1500);
 await page.screenshot({ path: `${out}-4a-drop-overland.png` });
 await sleep(4500);
+const labels = await page.evaluate(() => document.querySelectorAll(".rlabel.route").length);
+check(labels >= 4, `water drop labels every river on the route (${labels} labels)`);
 const drop = await page.evaluate(() => ({ steps: document.querySelectorAll(".steps li").length, text: document.querySelector(".steps")?.textContent.slice(0, 160) }));
 check(drop.steps >= 4, `water drop traced a route (${drop.steps} steps): ${drop.text}…`);
 await page.screenshot({ path: `${out}-4-drop.png` });
