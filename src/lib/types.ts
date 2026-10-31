@@ -18,6 +18,7 @@ export interface RiverDetail {
   admin: AdminSeg[]; tribs: TribRef[]; down: DownRef[];
   districts: string[]; provinces: string[]; municipalities: { m: string; t: string | null; d: string }[];
   osm: number[];
+  fromOutside: boolean;
   sections: { name: string; from: number; to: number }[];
   formedBy: { id: string; name: string; len: number }[];
   headwater: { ll: [number, number]; el: number | null; at: Place | null; len: number; via: { id: string; name: string }[] } | null;

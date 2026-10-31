@@ -1,5 +1,5 @@
 /**
- * Stage 1 – OSM waterways -> river network.
+ * Stage 1: OSM waterways -> river network.
  *  - links every way to the way it flows into (end-to-start continuation, or junction on another way's vertex)
  *  - groups ways into rivers (unnamed headwaters inherit the downstream name; a river ends where the name changes)
  *  - main course, parent river, confluence chainage, Strahler order, rank
@@ -251,17 +251,41 @@ function main() {
   // A real confluence rename (Trishuli + Kali Gandaki -> Narayani) has other ways meeting at the node and is kept.
   const clen = new Map<number, number>();
   W.forEach((w, i) => { const r = find(i); clen.set(r, (clen.get(r) ?? 0) + w.len); });
+  const keysOf = new Map<number, Set<string>>(); // all way-name keys inside each river component
+  W.forEach((w, i) => { if (w.key) { const r = find(i); (keysOf.get(r) ?? keysOf.set(r, new Set()).get(r)!).add(w.key); } });
   let localRenames = 0;
   for (const a of byL) {
     const b = win.get(a); if (b === undefined) continue;
     const ra = find(a), rb = find(b); if (ra === rb) continue;
     const na = cname[ra], nb = cname[rb]; if (!na || !nb || na === nb) continue;
     const ca = W[a].c, ref = nodeWays.get(nk(ca[ca.length - 2], ca[ca.length - 1]));
-    if (!ref || ref.length !== 4 || !((ref[0] === b && ref[1] === 0) || (ref[2] === b && ref[3] === 0))) continue; // only a and b meet here
+    const unbranched = !!ref && ref.length === 4 && ((ref[0] === b && ref[1] === 0) || (ref[2] === b && ref[3] === 0)); // only a and b meet here
+    // or the downstream name is already one of the upstream river's own names (Mahakali / Sharda / Mahakali at the border)
+    const shared = !!keysOf.get(ra)?.has(nb) || !!keysOf.get(rb)?.has(na);
+    if (!unbranched && !shared) continue;
     const la = clen.get(ra)!, lb = clen.get(rb)!;
     par[rb] = ra; cname[ra] = la >= lb ? na : nb; clen.set(ra, la + lb); localRenames++;
+    const ks = keysOf.get(ra) ?? new Set<string>(); keysOf.get(rb)?.forEach(k => ks.add(k)); keysOf.set(ra, ks);
   }
   console.log("unbranched name changes merged into one river:", localRenames);
+
+  // At a confluence the winning branch is chosen before names are known (by upstream length). If a losing branch carries the
+  // river's own name and the winner does not (Mahakali joining a piece also called Mahakali), the same-named branch is the main course.
+  const winOf = new Map<number, number>(); for (const [a, b] of win) winOf.set(b, a);
+  let swapped = 0;
+  for (const [a, d] of [...down]) {
+    if (d.kind !== "trib" || d.v !== 0) continue;
+    const ra = find(a), rb = find(d.b); if (ra === rb) continue;
+    const na = cname[ra], nb = cname[rb]; if (!na || na !== nb) continue;
+    const w = winOf.get(d.b);
+    if (w !== undefined) {
+      const rw = find(w); if (rw === rb || cname[rw] === nb) continue; // the winner already belongs to this river
+      win.delete(w); down.set(w, { ...down.get(w)!, kind: "trib" });
+    }
+    win.set(a, d.b); winOf.set(d.b, a); down.set(a, { ...d, kind: "cont" });
+    par[rb] = ra; cname[ra] = na; swapped++;
+  }
+  console.log("same-named branches promoted to main course at a confluence:", swapped);
 
   // same-named pieces joined as 'tributary' are one river with a side branch (e.g. split-up Aadhikhola)
   for (const [a, d] of down) {
@@ -298,6 +322,17 @@ function main() {
       const skip = pts.length && pts[pts.length - 2] === cc[0] && pts[pts.length - 1] === cc[1] ? 2 : 0;
       for (let q = skip; q < cc.length; q++) pts.push(cc[q]);
     }
+    // keep only the part inside Nepal: a river that continues into India or comes from Tibet is clipped at the border
+    let fromOutside = false;
+    {
+      const n = pts.length / 2; let lo = -1, hi = -1;
+      for (let i = 0; i < n; i++) if (inNepal(pts[2 * i], pts[2 * i + 1])) { if (lo < 0) lo = i; hi = i; }
+      if (lo >= 0 && (lo > 0 || hi < n - 1)) {
+        const cum0 = cumulative(pts);
+        fromOutside = cum0[lo] >= 300;
+        pts.splice(2 * hi + 2); pts.splice(0, 2 * lo);
+      }
+    }
     const mainSet = new Set(path);
     // name: most common (by length) spelling among ways carrying the river key
     const en = new Map<string, number>(), ne = new Map<string, number>(), alts = new Map<string, number>();
@@ -313,7 +348,7 @@ function main() {
     const r: NetRiver = {
       idx: rivers.length, key: cname[c], en: enN, ne: neN, named: !!cname[c],
       alts: top(alts).filter(a => a !== enN && a !== neN).slice(0, 10),
-      sections: [], nameSrc: mem.some(m => W[m].src === "override") ? "override" : mem.some(m => W[m].src === "osm" && W[m].key === cname[c]) ? "osm" : mem.some(m => W[m].src === "geonames") ? "geonames" : null,
+      sections: [], fromOutside, nameSrc: mem.some(m => W[m].src === "override") ? "override" : mem.some(m => W[m].src === "osm" && W[m].key === cname[c]) ? "osm" : mem.some(m => W[m].src === "geonames") ? "geonames" : null,
       osm: mem.map(m => W[m].osm), rootOsm: W[root].osm,
       main: pts, branches: mem.filter(m => !mainSet.has(m)).map(m => Array.from(W[m].c)),
       length: 0, totalLength: mem.reduce((s, m) => s + W[m].len, 0), order: ordw[root],

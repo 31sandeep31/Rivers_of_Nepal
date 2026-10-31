@@ -1,5 +1,5 @@
 /**
- * Stage 2 – enrich network.json (local levels, elevation, classes, basins, tributaries, downstream route)
+ * Stage 2: enrich network.json (local levels, elevation, classes, basins, tributaries, downstream route)
  * and write the data used by the web atlas, the API server and the CLI:
  *   site/data/index.json | detail/<id>.json | lines/<basin>.json | admin/*.geojson | meta.json
  */
@@ -52,13 +52,22 @@ const placeOf = (i: number): Place | null => (i >= 0 ? LL.regions[i].props : nul
 function locate(x: number, y: number): number { const i = LL.find(x, y); return i >= 0 ? i : LL.nearest(x, y, 0.01); }
 
 // ---------------------------------------------------------------- ids + names
+const usedIds = new Set<string>();
 const ids = rivers.map(r => {
-  const h = createHash("sha1").update(String(r.rootOsm)).digest("hex").slice(0, 5);
-  return `${r.named ? slug(r.en ?? "river") : "unnamed"}-${h}`;
+  const base = r.named ? slug(r.en ?? "river") : "unnamed";
+  const hex = (x: string) => createHash("sha1").update(x).digest("hex").slice(0, 6);
+  let id = `${base}-${hex(String(r.rootOsm))}`;
+  for (let n = 1; usedIds.has(id); n++) id = `${base}-${hex(`${r.rootOsm}:${n}`)}`; // 6 hex digits collide for ~1 in 3000 pairs
+  usedIds.add(id);
+  return id;
 });
 const byIdx = (i: number) => rivers[i];
+// fragments shorter than 30 m with nothing flowing into them are drawing artefacts, not rivers
+const hasChild = new Set<number>(); rivers.forEach(r => { if (r.parent !== null) hasChild.add(r.parent); });
+const dropped = new Set<number>(rivers.filter(r => r.length < 30 && !hasChild.has(r.idx)).map(r => r.idx));
+console.log("dropped micro fragments:", dropped.size);
 const children = new Map<number, number[]>();
-rivers.forEach(r => { if (r.parent !== null) { let l = children.get(r.parent); if (!l) children.set(r.parent, l = []); l.push(r.idx); } });
+rivers.forEach(r => { if (r.parent !== null && !dropped.has(r.idx)) { let l = children.get(r.parent); if (!l) children.set(r.parent, l = []); l.push(r.idx); } });
 const disp = (r: NetRiver): string => r.named ? (r.en ?? r.ne ?? "River") : (r.parent !== null ? `Unnamed stream → ${r.rank >= 0 && byIdx(r.parent).named ? (byIdx(r.parent).en ?? byIdx(r.parent).ne) : "unnamed stream"}` : "Unnamed stream");
 
 const basinOf = rivers.map(r => {
@@ -146,6 +155,7 @@ const shards = new Map<string, LineFeature[]>();
 const write = (p: string, o: unknown) => writeFileSync(p, JSON.stringify(o));
 
 for (const r of rivers) {
+  if (dropped.has(r.idx)) continue;
   const id = ids[r.idx], c = r.main, n = c.length;
   const src: [number, number] = [c[0], c[1]], mouthLL: [number, number] = [c[n - 2], c[n - 1]];
   const srcEl = el(...src), mouthEl = el(...mouthLL);
@@ -165,7 +175,7 @@ for (const r of rivers) {
     return { id: ids[ch.idx], name: disp(ch), named: ch.named, km: round(k, 2), len: round(ch.length / 1000, 2), order: ch.order, kind: ch.joinKind, at: placeAt(r, k) };
   });
 
-  const formedBy = kids.filter(ch => ch.joinChainage <= 250 && (ch.named || ch.length >= 3000)).sort((a, b) => b.length - a.length).slice(0, 4)
+  const formedBy = kids.filter(ch => ch.joinChainage <= 250 && (ch.named || ch.length >= 3000) && !(r.named && ch.named && ch.key === r.key)).sort((a, b) => b.length - a.length).slice(0, 4)
     .map(ch => ({ id: ids[ch.idx], name: disp(ch), len: round(ch.length / 1000, 1) }));
   const fr = far.get(r.idx)!;
   const hwPlace = fr.chain.length > 1 ? placeOf(locate(fr.src[0], fr.src[1])) : null;
@@ -197,10 +207,10 @@ for (const r of rivers) {
 
   const detail: RiverDetail = {
     id, name: disp(r), en: r.en, ne: r.ne, alts: r.alts, named: r.named, nameSrc: r.nameSrc, type, cls, order: r.order, rank: r.rank, basin: basinOf[r.idx],
-    intermittent: r.inter, len: round(km, 2), total_len: round(r.totalLength / 1000, 2), zone: originZone(srcEl),
+    intermittent: r.inter, len: round(km, 2), total_len: round(r.totalLength / 1000, 2), zone: r.fromOutside ? null : originZone(srcEl),
     src: { ll: [round(src[0]), round(src[1])], el: srcEl, at: segs.length ? placeOf(segs[0].g) : null },
     mouth, drop, slope: drop !== null && km > 0.2 ? round(drop / km, 1) : null,
-    path: pairs(c), branches: r.branches.map(b => pairs(b)), admin, tribs, down, districts, provinces, municipalities: munis, osm: r.osm.slice(0, 50), sections: r.sections, formedBy, headwater,
+    path: pairs(c), branches: r.branches.map(b => pairs(b)), admin, tribs, down, districts, provinces, municipalities: munis, osm: r.osm.slice(0, 50), fromOutside: r.fromOutside, sections: r.sections.filter(x => x.from < km).map(x => ({ ...x, to: Math.min(x.to, round(km, 1)) })), formedBy, headwater,
   };
   write(join(OUT, "detail", id + ".json"), detail);
 
@@ -225,12 +235,32 @@ for (const [basin, feats] of shards) {
   shardList.push({ basin, file, n: feats.length, km: Math.round(index.filter(i => i.b === basin).reduce((s, i) => s + i.l, 0)) });
 }
 write(join(OUT, "index.json"), index);
+
+// Nepali names of districts (from the election boundary file) and provinces, for the EN/NP toggle
+{
+  const PROV_NE: Record<string, string> = { Koshi: "कोशी", Madhesh: "मधेश", Bagmati: "बागमती", Gandaki: "गण्डकी", Lumbini: "लुम्बिनी", Karnali: "कर्णाली", Sudurpashchim: "सुदूरपश्चिम" };
+  const districts: Record<string, string> = {};
+  const ef = join(DATA, "admin-src", "election_data.json");
+  if (existsSync(ef)) {
+    const key = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
+    const byKey = new Map<string, string>();
+    for (const f of JSON.parse(readFileSync(ef, "utf8").replace(/^\uFEFF/, "")).features) if (f.properties.DISTRICT && f.properties.DISTRICT_N) byKey.set(key(f.properties.DISTRICT), f.properties.DISTRICT_N);
+    // districts whose English spelling differs from (or post-dates) the election file
+    const manual: Record<string, string> = { Kavrepalanchok: "काभ्रेपलाञ्चोक", Makwanpur: "मकवानपुर", Nawalpur: "नवलपुर", Parasi: "परासी", "Rukum East": "रुकुम पूर्व", "Rukum West": "रुकुम पश्चिम" };
+    for (const [k, v] of Object.entries(manual)) byKey.set(key(k), v);
+    const names = new Set<string>(); for (const r of LL.regions) names.add(r.props.d);
+    const missing: string[] = [];
+    for (const dn of names) { const v = byKey.get(key(dn)); if (v) districts[dn] = v; else missing.push(dn); }
+    if (missing.length) console.log("districts without a Nepali name:", missing.join(", "));
+  }
+  write(join(OUT, "places_ne.json"), { districts, provinces: PROV_NE });
+}
 for (const n of ["districts", "provinces", "locallevels"]) copyFileSync(join(DATA, "admin-src", n + ".geojson"), join(OUT, "admin", n + ".geojson"));
 const meta: SiteMeta = {
   built: new Date().toISOString().slice(0, 10), rivers: index.length, named: index.filter(i => i.nm).length,
   total_km: Math.round(index.reduce((s, i) => s + i.l, 0)), elevation: dem.missing < rivers.length,
   shards: shardList.sort((a, b) => b.km - a.km), classes: [...Object.values(ORDER_CLASS), "Rivulet", "Unnamed stream"],
-  sources: ["© OpenStreetMap contributors (ODbL) – waterway geometry & names", "Survey Department, Government of Nepal – administrative boundaries (via Nepal Hydro Atlas)", "Terrarium DEM tiles (SRTM / Copernicus based, AWS open data) – elevations"],
+  sources: ["© OpenStreetMap contributors (ODbL): waterway geometry and names", "Survey Department, Government of Nepal, administrative boundaries (via Nepal Hydro Atlas)", "Terrarium DEM tiles (SRTM / Copernicus based, AWS open data): elevations"],
 };
 writeFileSync(join(OUT, "meta.json"), JSON.stringify(meta, null, 1));
 console.log(`done in ${((Date.now() - t0) / 1000).toFixed(0)}s: ${meta.rivers} rivers, ${meta.named} named`);

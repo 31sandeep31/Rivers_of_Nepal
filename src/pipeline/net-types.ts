@@ -12,7 +12,8 @@ export interface NetRiver {
   rootOsm: number;
   main: number[];
   branches: number[][];
-  length: number;       // m, main course
+  fromOutside: boolean; // the river enters Nepal from outside (its source is not inside the mapped area)
+  length: number;       // m, main course (inside Nepal)
   totalLength: number;  // m, all channels
   order: number;
   inter: boolean;
